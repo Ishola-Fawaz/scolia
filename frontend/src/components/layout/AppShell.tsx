@@ -1,0 +1,36 @@
+import { User } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Link, Outlet } from "react-router";
+import { Dock } from "./Dock";
+import { Logo } from "./Logo";
+import { Rail } from "./Rail";
+import { ThemeSwitch } from "./ThemeSwitch";
+
+export function AppShell() {
+  const { t } = useTranslation();
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-[1140px] justify-center">
+      <a href="#content" className="sc-btn sc-btn-primary sr-only z-20 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+        {t("nav.skip")}
+      </a>
+      <Rail />
+      <div className="w-full max-w-(--feed-width) min-w-0 border-line sm:border-x">
+        <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <Link to="/" className="sm:hidden">
+            <Logo mark />
+          </Link>
+          <ThemeSwitch />
+          <Link to="/profile" className="sc-iconbtn sm:hidden" aria-label={t("nav.profile")}>
+            <User size={20} strokeWidth={1.75} aria-hidden />
+          </Link>
+        </header>
+        <main id="content" tabIndex={-1} className="pb-28 outline-none sm:pb-8">
+          <Outlet />
+        </main>
+      </div>
+      {/* Search, trending communities and suggested questions go here. */}
+      <div className="hidden w-(--aside-width) shrink-0 lg:block" />
+      <Dock />
+    </div>
+  );
+}

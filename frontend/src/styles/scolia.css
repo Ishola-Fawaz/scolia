@@ -1,0 +1,36 @@
+/* Entry point. The other files here come from docs/DESIGN_SYSTEM.md; keep them in step with it. */
+@import url("./fonts.css");
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
+@import "./typography.css" layer(components);
+@import "./components.css" layer(components);
+
+/* Tailwind names for the design tokens: bg-surface, text-ink-muted, border-line, rounded-lg… */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-hover: var(--hover);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-accepted: var(--accepted);
+  --color-accepted-soft: var(--accepted-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+}
+
+/* The logo files are black or white, so swap them with the theme. */
+.logo-dark { display: none; }
+[data-theme="dark"] .logo-dark { display: block; }
+[data-theme="dark"] .logo-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .logo-dark { display: block; }
+  :root:not([data-theme]) .logo-light { display: none; }
+}

@@ -1,0 +1,37 @@
+{
+  "nav": {
+    "main": "Main",
+    "skip": "Skip to content",
+    "home": "Home",
+    "search": "Search",
+    "communities": "Communities",
+    "questions": "Questions",
+    "library": "Library",
+    "notifications": "Notifications",
+    "profile": "Profile",
+    "compose": "New post",
+    "post": "Post"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "placeholder": {
+    "home": "Posts from people and communities you follow will appear here.",
+    "search": "Search for posts, questions, people and communities from here.",
+    "communities": "Find and join communities built around disciplines and topics.",
+    "questions": "Ask academic questions, answer them and vote on the best answers.",
+    "library": "Browse lecture notes, papers and other resources people share.",
+    "notifications": "Replies, answers and follows will appear here.",
+    "profile": "Your public profile and contributions will appear here.",
+    "compose": "Write posts and questions from here.",
+    "status": "This page isn't built yet."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may be wrong, or the page may have been removed.",
+    "home": "Go to Home"
+  }
+}
