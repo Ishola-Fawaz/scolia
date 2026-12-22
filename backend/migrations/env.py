@@ -1,7 +1,7 @@
 """Alembic environment. The database URL comes from app settings, never from alembic.ini."""
 
 from alembic import context
-from sqlalchemy import create_engine, pool
+from sqlalchemy import create_engine, pool, text
 
 import app.models  # noqa: F401  (registers every table)
 from app.core.config import get_settings
@@ -23,6 +23,8 @@ def run_online() -> None:
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
+            # If two containers start at once, the second waits instead of racing.
+            connection.execute(text("SELECT pg_advisory_xact_lock(7140021)"))
             context.run_migrations()
 
 

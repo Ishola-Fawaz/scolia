@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** the first version is complete. All five planned stages are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
+**Status:** the first version is complete, and a staging setup for Render and Neon is ready ([deployment guide](docs/DEPLOYMENT.md)). All six stages so far are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
 
 ## What works
 
@@ -27,7 +27,6 @@ Scolia is an open-source social network for academic life: a place to ask questi
 - Resource library and file uploads, with malware scanning
 - Notifications
 - Appeals against moderation decisions, and the copyright notice process
-- Sending real email: confirmation and reset links are written to the API's log
 - Background workers (Redis is in the Docker setup but not used yet)
 - Moderation tools for community moderators: removals go through the site-wide queue
 
@@ -48,7 +47,8 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 3. Social core | Posts, comments, reactions, follows, feed, reporting | Done |
 | 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Done |
 | 5. Search | People, posts, questions and communities | Done |
-| 6–10 | Staging, notifications, trust and safety, resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
+| 6. Staging | Real email, deployment to Render and Neon, migrations on deploy | Done: see [DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| 7–10 | Notifications, trust and safety, resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
 
@@ -89,6 +89,7 @@ The full reasoning is in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Data | PostgreSQL |
+| Staging | Render (one container), Neon (PostgreSQL), any SMTP provider |
 | Quality | Pytest, Ruff, Vitest, ESLint, GitHub Actions |
 
 ### Folders
@@ -117,7 +118,7 @@ docs/             architecture, design system and decision records
 docker compose up --build
 ```
 
-Open <http://localhost:8080>.
+Open <http://localhost:8080>. The API runs the database migrations when it starts.
 
 ### Without Docker
 
@@ -151,7 +152,7 @@ npm run dev
 
 Open <http://localhost:5173>. The API reference is at <http://localhost:8000/api/v1/docs>.
 
-No email is sent yet. Confirmation and password-reset links appear in the API's terminal instead.
+Locally, emails aren't sent: confirmation and password-reset links appear in the API's terminal. Staging sends real email over SMTP.
 
 If another project uses port 8000, start the API with `--port 8010` and put `API_URL=http://127.0.0.1:8010` in `frontend/.env`.
 
@@ -197,7 +198,7 @@ Backend tests need PostgreSQL. They use the database in `DATABASE_URL` if its na
 These are needed before Scolia is opened to the public ([blueprint section 10](docs/ARCHITECTURE.md)):
 
 - **Policies:** publish the Terms of Service and Privacy Policy, and have them reviewed by a lawyer. Sign-ups currently record acceptance of draft versions (`2026-12-draft`).
-- **Email:** connect an email provider, so confirmation and password-reset links are sent rather than logged.
+- **Email:** set up the production sender domain and provider. Sending over SMTP is built ([deployment guide](docs/DEPLOYMENT.md)).
 - **Rate limits:** move the rate limiter to Redis. It currently counts per API process, which is only correct with one process.
 - **Moderation:** add appeals and the copyright notice process.
 - **Hosting:** production hosting, a domain, HTTPS, backups and monitoring.
@@ -205,7 +206,8 @@ These are needed before Scolia is opened to the public ([blueprint section 10](d
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the platform is built, and why
-- [Roadmap](docs/ROADMAP.md): the remaining stages, from staging to public launch
+- [Roadmap](docs/ROADMAP.md): the remaining stages, up to public launch
+- [Deployment](docs/DEPLOYMENT.md): setting up staging on Render and Neon
 - [Design system](docs/DESIGN_SYSTEM.md): how it looks, reads and behaves
 - [Decision records](docs/adr/)
 - [Contributing](CONTRIBUTING.md)

@@ -1,33 +1,27 @@
 # Roadmap
 
-Stages 1 to 5 are complete: foundation, accounts, the social core, communities with questions and answers, and search. The [README](../README.md#what-works) lists what works today. This document plans the remaining work, from a working staging environment to a public launch.
+Stages 1 to 6 are complete: foundation, accounts, the social core, communities with questions and answers, search, and a staging environment. The [README](../README.md#what-works) lists what works today. This document plans the remaining work, up to a public launch.
 
-The order follows dependencies. Staging comes first, because the current code can't run there. The resource library comes after background workers and the trust and safety tools, because it needs both.
+The order follows dependencies. The resource library comes after background workers and the trust and safety tools, because it needs both.
 
 | Stage | Scope | Done when |
 | --- | --- | --- |
-| 6. Staging readiness | Real email, correct visitor addresses behind a proxy, deployment setup, migrations on deploy, a deployment guide | Two testers can sign up on staging with real emails and complete the full journey |
+| 6. Staging readiness (done) | Real email, correct visitor addresses behind a proxy, deployment setup, migrations on deploy, a deployment guide | Two testers can sign up on staging with real emails and complete the full journey |
 | 7. Background jobs and notifications | Redis and a worker, queued email with retries, in-app notifications, rate limits in Redis | Notifications arrive reliably, and sign-up emails retry if the provider fails |
 | 8. Trust and safety | Appeals, community moderator tools, underage reports, account export and deletion, an audit view | Every moderation decision can be appealed and traced, and members can export or delete their data |
 | 9. Resource library | File storage, uploads, quotas, malware scanning, sandboxed previews, downloads, resource search, copyright takedowns | Members can share and download files safely, and a takedown can be carried out end to end |
 | 10. Beta and release | Security, accessibility and load testing, published policies, production deployment, monitoring, incident procedures | The release checklist passes and the policies are live |
 
-## 6. Staging readiness
+## 6. Staging readiness (done)
 
-Four gaps stop the current code from running on a staging server:
+Staging runs on Render and Neon. The [deployment guide](DEPLOYMENT.md) covers setup, every setting and troubleshooting.
 
-- **Email.** In staging and production the code neither sends nor logs emails, so nobody can confirm their account. Add an SMTP email backend that works with any provider, configured through settings.
-- **Visitor addresses.** Behind a hosting proxy, every request appears to come from the proxy, so all visitors share one rate limit. The API must trust forwarded addresses, but only from the proxy.
-- **Frontend to API routing.** The web container forwards `/api/` to a host named `api`. That works with Docker Compose on one server but not where the two run as separate services. The address must come from a setting.
-- **Migrations.** The API image doesn't run them, so each deploy needs a release step that runs `alembic upgrade head`.
-
-Also in this stage:
-
-- A deployment guide (`docs/DEPLOYMENT.md`) listing every setting and how to create the first moderator.
-- Deployment from GitHub Actions after CI passes.
-- A staging smoke test: the two-account journey run against the staging address.
-
-**Decisions needed:** the hosting option (separate managed services, or one server running Docker Compose), the email provider, and the staging domain.
+- **Email** is sent over SMTP with any provider. Staging and production refuse to start without it, so links are never logged there.
+- **Visitor addresses** behind proxies come from `X-Forwarded-For`, trusting only as many proxies as `TRUSTED_PROXIES` says. `/api/v1/health/client` shows the result.
+- **One service on Render.** The container serves the API and the built web app together. On Render's free plan this avoids two cold starts in a row, and services can't receive private traffic, so this replaced the planned setting for the frontend-to-API address.
+- **Migrations** run when the container starts, because Render's free plan has no pre-deploy step. A database lock stops two containers migrating at once.
+- **Deploys** happen automatically after GitHub Actions passes on `main`. CI builds the Render image and checks it in staging mode.
+- A database that is asleep or unreachable gives a "Try again in a moment" error (HTTP 503) instead of a bare server error. Staging also sends security headers and asks search engines not to index it.
 
 ## 7. Background jobs and notifications
 

@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 
+from app.core.client_ip import client_ip
 from app.core.rate_limit import limit
 from app.modules.auth.dependencies import Db, OptionalSession
 from app.modules.search import service
@@ -20,6 +21,6 @@ def search(
     cursor: str | None = None,
 ) -> SearchOut:
     viewer = session.user if session else None
-    who = str(viewer.id) if viewer else (request.client.host if request.client else "unknown")
+    who = str(viewer.id) if viewer else client_ip(request)
     limit(f"search:{who}", 120, 60)
     return service.search(db, viewer, q.strip(), type, cursor)

@@ -2,12 +2,14 @@
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app import models  # noqa: F401  (registers every table)
 from app.core import health
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import add_request_logging, configure_logging
+from app.core.web import SecurityHeaders, mount_web_app
 from app.modules.auth.router import router as auth_router
 from app.modules.communities.router import router as communities_router
 from app.modules.follows.router import router as follows_router
@@ -33,6 +35,12 @@ def create_app() -> FastAPI:
     )
     add_request_logging(app)
     app.add_middleware(
+        SecurityHeaders,
+        hsts=settings.secure_cookies,
+        noindex=settings.environment == "staging",
+    )
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
@@ -53,6 +61,8 @@ def create_app() -> FastAPI:
     api.include_router(moderation_router)
     # Include each new module's router here.
     app.include_router(api)
+    # Last, so API routes always win over the app's pages.
+    mount_web_app(app, settings, API_PREFIX)
     return app
 
 

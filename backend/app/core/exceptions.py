@@ -1,9 +1,14 @@
 """One error shape for the whole API: {"error": {"code", "message", "fields"}}."""
 
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
+
+logger = logging.getLogger("scolia")
 
 
 class AppError(Exception):
@@ -51,3 +56,21 @@ def register_exception_handlers(app: FastAPI) -> None:
         return error_response(
             422, "validation_error", "Check the highlighted fields and try again.", fields
         )
+
+    @app.exception_handler(OperationalError)
+    async def handle_database_down(_: Request, exc: OperationalError) -> JSONResponse:
+        # A database that is asleep (Neon's free tier) or restarting: worth retrying.
+        logger.warning(
+            "database unavailable", extra={"context": {"error": type(exc.orig).__name__}}
+        )
+        return error_response(
+            503,
+            "database_unavailable",
+            "Scolia can't reach its database right now. Try again in a moment.",
+            headers={"Retry-After": "5"},
+        )
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
+        # The traceback is still logged by the server; the visitor gets the usual shape.
+        return error_response(500, "internal_error", "Something went wrong on our side.")

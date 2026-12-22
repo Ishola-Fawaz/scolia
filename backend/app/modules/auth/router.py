@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Request, Response, status
 from fastapi.params import Cookie
 
+from app.core.client_ip import client_ip
 from app.core.config import get_settings
 from app.core.exceptions import error_response
 from app.core.rate_limit import limit
@@ -31,7 +32,7 @@ HOUR = 3600
 
 
 def _ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return client_ip(request)
 
 
 def session_out(session: AuthSession) -> SessionOut:
