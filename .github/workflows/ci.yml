@@ -70,6 +70,8 @@ jobs:
         run: docker build -f deploy/Dockerfile -t scolia-render .
       - name: The single-container image serves the app and the API in staging mode
         run: |
+          # Name the failed check in a public annotation; logs need a sign-in to read.
+          trap 'echo "::error title=Render image check failed::line $LINENO: $BASH_COMMAND"' ERR
           docker run -d --name render --network scolia_default -p 127.0.0.1:9000:10000 \
             -e PORT=10000 -e ENVIRONMENT=staging -e RUN_MIGRATIONS=true -e TRUSTED_PROXIES=1 \
             -e DATABASE_URL=postgresql://scolia:scolia@db:5432/scolia \
