@@ -7,7 +7,29 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** early development. Working now: accounts and profiles; posts with Markdown; threaded replies; Insightful reactions; bookmarks; following and blocking; a feed with For you, Following and Latest; communities you can join and post in; questions and answers with votes and accepted answers; reputation; search across posts, questions, people and communities; and reporting with a moderators' review queue. The resource library, notifications and appeals are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
+**Status:** the first version is complete. All five planned stages are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
+
+## What works
+
+- **Accounts:** registration with email verification, sign-in and sign-out, password reset, and profiles with interests.
+- **Posts:** Markdown posts, replies threaded three levels deep, Insightful reactions and bookmarks.
+- **People:** following and blocking. Blocking hides each person's content from the other everywhere.
+- **Feed:** For you (a transparent, rule-based ranking), Following and Latest.
+- **Communities:** browse, join and leave, and post or ask inside a community you've joined.
+- **Questions and answers:** asking and answering, up and down votes, and an accepted answer chosen by the asker.
+- **Reputation:** earned from votes and accepted answers. It unlocks voting down and starting communities.
+- **Search:** posts, questions, people and communities, matching partial words.
+- **Moderation:** reports on any content or account, and a review queue where moderators remove content or suspend accounts.
+- **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support.
+
+## Not built yet
+
+- Resource library and file uploads, with malware scanning
+- Notifications
+- Appeals against moderation decisions, and the copyright notice process
+- Sending real email: confirmation and reset links are written to the API's log
+- Background workers (Redis is in the Docker setup but not used yet)
+- Moderation tools for community moderators: removals go through the site-wide queue
 
 ## Why Scolia
 
@@ -26,13 +48,13 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 3. Social core | Posts, comments, reactions, follows, feed, reporting | Done |
 | 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Done |
 | 5. Search | People, posts, questions and communities | Done |
-| Later | Resource library, notifications, appeals, public launch | Next |
+| Later | Resource library, notifications, appeals, email delivery, public launch | Planned |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
 
 ## Architecture
 
-Scolia is a **modular monolith**: one API to deploy, split inside into modules with clear boundaries. Solid lines exist in the skeleton; dashed lines are planned.
+Scolia is a **modular monolith**: one API to deploy, split inside into modules with clear boundaries. Solid lines are built; dashed lines are planned.
 
 ```mermaid
 flowchart TD
@@ -45,7 +67,7 @@ flowchart TD
     W -.-> V["Sandboxed preview worker<br/>no outbound network"]
 ```
 
-Each feature module will handle a request the same way:
+Each feature module handles a request the same way:
 
 ```mermaid
 flowchart LR
@@ -169,6 +191,16 @@ npm run lint && npm test && npm run build
 ```
 
 Backend tests need PostgreSQL. They use the database in `DATABASE_URL` if its name ends in `_test`; otherwise they use your `.env` database with `_test` added to its name (`scolia_test`). Tests that can't reach it are skipped. CI runs everything, including the Docker setup.
+
+## Before a public launch
+
+These are needed before Scolia is opened to the public ([blueprint section 10](docs/ARCHITECTURE.md)):
+
+- **Policies:** publish the Terms of Service and Privacy Policy, and have them reviewed by a lawyer. Sign-ups currently record acceptance of draft versions (`2026-12-draft`).
+- **Email:** connect an email provider, so confirmation and password-reset links are sent rather than logged.
+- **Rate limits:** move the rate limiter to Redis. It currently counts per API process, which is only correct with one process.
+- **Moderation:** add appeals and the copyright notice process.
+- **Hosting:** production hosting, a domain, HTTPS, backups and monitoring.
 
 ## Documentation
 
