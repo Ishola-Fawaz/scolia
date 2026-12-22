@@ -48,7 +48,7 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 3. Social core | Posts, comments, reactions, follows, feed, reporting | Done |
 | 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Done |
 | 5. Search | People, posts, questions and communities | Done |
-| Later | Resource library, notifications, appeals, email delivery, public launch | Planned |
+| 6–10 | Staging, notifications, trust and safety, resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
 
@@ -205,6 +205,7 @@ These are needed before Scolia is opened to the public ([blueprint section 10](d
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the platform is built, and why
+- [Roadmap](docs/ROADMAP.md): the remaining stages, from staging to public launch
 - [Design system](docs/DESIGN_SYSTEM.md): how it looks, reads and behaves
 - [Decision records](docs/adr/)
 - [Contributing](CONTRIBUTING.md)
