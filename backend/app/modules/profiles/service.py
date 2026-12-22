@@ -1,8 +1,10 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppError
+from app.modules.follows.models import Follow
+from app.modules.follows.service import has_blocked, is_following
 from app.modules.profiles.models import Interest, Profile
 from app.modules.profiles.schemas import ProfileIn
 from app.modules.users.models import User
@@ -48,8 +50,28 @@ def save_profile(db: Session, user: User, data: ProfileIn) -> Profile:
     return profile
 
 
-def get_profile(db: Session, username: str) -> Profile:
+def get_profile(db: Session, username: str, viewer: User | None = None) -> Profile:
+    """Someone who blocked the viewer looks the same as a missing account."""
     profile = db.scalar(select(Profile).where(Profile.username == username.lower()))
     if profile is None or profile.user.status != "active":
         raise AppError(404, "not_found", "That profile doesn't exist.")
+    if viewer is not None and has_blocked(db, profile.user_id, viewer.id):
+        raise AppError(404, "not_found", "That profile doesn't exist.")
     return profile
+
+
+def stats(db: Session, profile: Profile, viewer: User | None) -> dict:
+    count = lambda column: db.scalar(  # noqa: E731
+        select(func.count()).select_from(Follow).where(column == profile.user_id)
+    )
+    viewer_state = None
+    if viewer is not None and viewer.id != profile.user_id:
+        viewer_state = {
+            "following": is_following(db, viewer.id, profile.user_id),
+            "blocked": has_blocked(db, viewer.id, profile.user_id),
+        }
+    return {
+        "follower_count": count(Follow.followee_id),
+        "following_count": count(Follow.follower_id),
+        "viewer": viewer_state,
+    }

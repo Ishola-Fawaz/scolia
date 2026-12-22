@@ -65,6 +65,7 @@ class AccountOut(BaseModel):
     id: uuid.UUID
     email: str
     email_verified: bool
+    role: str
 
 
 class SessionOut(BaseModel):

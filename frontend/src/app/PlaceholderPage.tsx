@@ -1,13 +1,11 @@
 import { useTranslation } from "react-i18next";
 
 type Page =
-  | "home"
   | "search"
   | "communities"
   | "questions"
   | "library"
-  | "notifications"
-  | "compose";
+  | "notifications";
 
 export function PlaceholderPage({ page }: { page: Page }) {
   const { t } = useTranslation();

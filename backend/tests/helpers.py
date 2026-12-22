@@ -32,3 +32,23 @@ def onboarded(client: TestClient, outbox: list, email: str, username: str) -> di
     )
     assert response.status_code == 200, response.text
     return {"csrf": csrf, "profile": response.json()}
+
+
+def member(app, outbox: list, username: str) -> TestClient:
+    """A signed-in member with a profile; their CSRF token is sent on every request."""
+    client = TestClient(app)
+    csrf = onboarded(client, outbox, f"{username}@example.com", username)["csrf"]
+    client.headers["X-CSRF-Token"] = csrf
+    return client
+
+
+def make_moderator(username: str) -> None:
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
+    from app.core.database import get_engine
+    from app.modules.profiles.models import Profile
+
+    with Session(get_engine()) as db:
+        db.scalar(select(Profile).where(Profile.username == username)).user.role = "moderator"
+        db.commit()

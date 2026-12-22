@@ -8,3 +8,9 @@ export type Profile = {
   interests: Interest[];
   joined_at: string;
 };
+
+export type ProfileDetail = Profile & {
+  follower_count: number;
+  following_count: number;
+  viewer: { following: boolean; blocked: boolean } | null;
+};

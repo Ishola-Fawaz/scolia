@@ -62,3 +62,20 @@ CurrentSession = Annotated[AuthSession, Depends(current_session)]
 OptionalSession = Annotated[AuthSession | None, Depends(optional_session)]
 CurrentUser = Annotated[User, Depends(current_user)]
 VerifiedUser = Annotated[User, Depends(verified_user)]
+
+
+def member(user: Annotated[User, Depends(verified_user)]) -> User:
+    """A verified account with a public profile: needed to post, comment, follow or react."""
+    if user.profile is None:
+        raise AppError(403, "profile_required", "Choose a username before you take part.")
+    return user
+
+
+def moderator(user: Annotated[User, Depends(member)]) -> User:
+    if not user.is_moderator:
+        raise AppError(403, "not_allowed", "Only moderators can do that.")
+    return user
+
+
+Member = Annotated[User, Depends(member)]
+Moderator = Annotated[User, Depends(moderator)]

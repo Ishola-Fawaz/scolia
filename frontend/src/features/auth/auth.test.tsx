@@ -3,8 +3,10 @@ import { expect, test } from "vitest";
 import { mockApi, openAt, signedOut } from "../../test-utils";
 
 const profile = { username: "ada", display_name: "Ada Obi", bio: null, institution: null, interests: [], joined_at: "2026-12-01T00:00:00Z" };
+const detail = { ...profile, follower_count: 0, following_count: 0, viewer: null };
+const noPosts = { items: [], next_cursor: null };
 const session = (withProfile: boolean) => ({
-  user: { id: "1", email: "ada@example.com", email_verified: true },
+  user: { id: "1", email: "ada@example.com", email_verified: true, role: "member" },
   profile: withProfile ? profile : null,
   csrf_token: "csrf-123",
 });
@@ -94,7 +96,8 @@ test("people without a profile are sent to onboarding, and saving sends the CSRF
     if (path === "/auth/session") return { body: session(false) };
     if (path === "/interests") return { body: [{ slug: "physics", name: "Physics" }] };
     if (method === "PUT" && path === "/profiles/me") return { body: profile };
-    if (path === "/profiles/ada") return { body: profile };
+    if (path === "/profiles/ada") return { body: detail };
+    if (path.startsWith("/feed")) return { body: noPosts };
   });
   const router = openAt("/questions");
   await waitFor(() => expect(router.state.location.pathname).toBe("/welcome"));
@@ -114,8 +117,8 @@ test("people without a profile are sent to onboarding, and saving sends the CSRF
 test("a profile page shows public details and offers editing only to its owner", async () => {
   mockApi((_, path) => {
     if (path === "/auth/session") return { body: session(true) };
-    if (path === "/profiles/ada") return { body: { ...profile, bio: "Physics student", institution: "University of Ibadan" } };
-    if (path === "/profiles/bea") return { body: { ...profile, username: "bea", display_name: null } };
+    if (path === "/profiles/ada") return { body: { ...detail, bio: "Physics student", institution: "University of Ibadan" } };
+    if (path.startsWith("/profiles/ada/posts")) return { body: noPosts };
   });
   openAt("/u/ada");
   expect(await screen.findByRole("heading", { name: "Ada Obi" })).toBeInTheDocument();
@@ -127,7 +130,8 @@ test("a profile page shows public details and offers editing only to its owner",
 test("someone else's profile has no edit button", async () => {
   mockApi((_, path) => {
     if (path === "/auth/session") return { body: session(true) };
-    if (path === "/profiles/bea") return { body: { ...profile, username: "bea", display_name: null } };
+    if (path === "/profiles/bea") return { body: { ...detail, username: "bea", display_name: null, viewer: { following: false, blocked: false } } };
+    if (path.startsWith("/profiles/bea/posts")) return { body: noPosts };
   });
   openAt("/u/bea");
   expect(await screen.findByRole("heading", { name: "bea" })).toBeInTheDocument();

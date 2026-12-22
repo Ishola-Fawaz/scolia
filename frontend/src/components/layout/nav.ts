@@ -1,4 +1,4 @@
-import { Bell, CircleHelp, House, LibraryBig, Search, User, Users } from "lucide-react";
+import { Bell, Bookmark, CircleHelp, House, LibraryBig, Search, Shield, User, Users } from "lucide-react";
 
 export const navItems = [
   { key: "home", to: "/", icon: House, dock: true },
@@ -7,5 +7,7 @@ export const navItems = [
   { key: "questions", to: "/questions", icon: CircleHelp, dock: false },
   { key: "library", to: "/library", icon: LibraryBig, dock: true },
   { key: "notifications", to: "/notifications", icon: Bell, dock: true },
+  { key: "bookmarks", to: "/bookmarks", icon: Bookmark, dock: false, members: true },
   { key: "profile", to: "/profile", icon: User, dock: false },
+  { key: "moderation", to: "/moderation", icon: Shield, dock: false, moderators: true },
 ] as const;

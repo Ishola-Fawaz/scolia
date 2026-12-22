@@ -2,11 +2,17 @@ import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { Logo } from "./Logo";
+import { useSession } from "../../features/auth/session";
 import { navItems } from "./nav";
 
 /** Navigation from 640px up: icons only, with labels from 1280px. */
 export function Rail() {
   const { t } = useTranslation();
+  const { data: session } = useSession();
+  const moderator = session?.user.role === "moderator" || session?.user.role === "admin";
+  const visible = navItems.filter(
+    (item) => (!("members" in item) || session?.profile) && (!("moderators" in item) || moderator),
+  );
   return (
     <nav
       aria-label={t("nav.main")}
@@ -16,7 +22,7 @@ export function Rail() {
         <Logo mark className="xl:hidden" />
         <Logo className="hidden xl:block" />
       </Link>
-      {navItems.map(({ key, to, icon: Icon }) => (
+      {visible.map(({ key, to, icon: Icon }) => (
         <NavLink
           key={key}
           to={to}

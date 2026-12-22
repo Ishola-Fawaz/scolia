@@ -45,3 +45,21 @@
   .sc-check { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--inverse); }
   .sc-check:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 }
+
+/* Rendered Markdown inside posts and replies. */
+@layer components {
+  /* :where keeps this reset weaker than the spacing rule after it. */
+  .sc-prose :where(p, ul, ol, blockquote, pre) { margin-block: 0; }
+  .sc-prose > * + * { margin-top: var(--space-2); }
+  .sc-prose ul, .sc-prose ol { padding-inline-start: var(--space-6); }
+  .sc-prose ul { list-style: disc; }
+  .sc-prose ol { list-style: decimal; }
+  .sc-prose a { text-decoration: underline; overflow-wrap: anywhere; }
+  .sc-prose blockquote { border-inline-start: 2px solid var(--line-strong); padding-inline-start: var(--space-3); color: var(--ink-muted); }
+  .sc-prose pre { background: var(--surface-sunken); border-radius: var(--radius-sm); padding: var(--space-3); overflow-x: auto; font: 400 13px/20px var(--font-mono); }
+  .sc-prose pre code { background: none; padding: 0; }
+  .sc-prose h1, .sc-prose h2, .sc-prose h3, .sc-prose h4, .sc-prose h5, .sc-prose h6 { font: 600 17px/24px var(--font-sans); margin: 0; }
+  .sc-prose hr { border: 0; border-top: 1px solid var(--line); }
+  a.sc-action { text-decoration: none; }
+  .sc-action:disabled { cursor: default; opacity: 1; }
+}

@@ -38,7 +38,10 @@ def session_out(session: AuthSession) -> SessionOut:
     user = session.user
     return SessionOut(
         user=AccountOut(
-            id=user.id, email=user.email, email_verified=user.email_verified_at is not None
+            id=user.id,
+            email=user.email,
+            email_verified=user.email_verified_at is not None,
+            role=user.role,
         ),
         profile=ProfileOut.from_model(user.profile) if user.profile else None,
         csrf_token=session.csrf_token,

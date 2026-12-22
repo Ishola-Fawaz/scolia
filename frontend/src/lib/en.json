@@ -11,7 +11,9 @@
     "profile": "Profile",
     "yourProfile": "Your profile",
     "compose": "New post",
-    "post": "Post"
+    "post": "Post",
+    "bookmarks": "Bookmarks",
+    "moderation": "Moderation"
   },
   "theme": {
     "label": "Theme",
@@ -20,13 +22,11 @@
     "system": "System"
   },
   "placeholder": {
-    "home": "Posts from people and communities you follow will appear here.",
     "search": "Search for posts, questions, people and communities from here.",
     "communities": "Find and join communities built around disciplines and topics.",
     "questions": "Ask academic questions, answer them and vote on the best answers.",
     "library": "Browse lecture notes, papers and other resources people share.",
     "notifications": "Replies, answers and follows will appear here.",
-    "compose": "Write posts and questions from here.",
     "status": "This page isn't built yet."
   },
   "notFound": {
@@ -103,6 +103,139 @@
       "welcomeSubmit": "Continue",
       "editSubmit": "Save profile",
       "saving": "Saving…"
+    },
+    "follow": "Follow",
+    "following": "Following",
+    "more": "More options for this profile",
+    "block": "Block @{{username}}",
+    "unblock": "Unblock",
+    "report": "Report account",
+    "followers_one": "{{count}} follower",
+    "followers_other": "{{count}} followers",
+    "followingCount_one": "{{count}} following",
+    "followingCount_other": "{{count}} following",
+    "posts": "Posts",
+    "noPosts": "No posts yet.",
+    "blockTitle": "Block @{{username}}?",
+    "blockBody": "You won't see each other's posts or replies, and neither of you can follow or reply to the other. They aren't told.",
+    "blockConfirm": "Block",
+    "blockedNotice": "You blocked @{{username}}. Their posts are hidden."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Try again",
+    "loading": "Loading…"
+  },
+  "feed": {
+    "label": "Feed",
+    "more": "Show more",
+    "welcome": "Scolia is where students and researchers ask questions and share what they learn. Join to post, reply and follow people.",
+    "tabs": {
+      "for_you": "For you",
+      "following": "Following",
+      "latest": "Latest"
+    },
+    "empty": {
+      "for_you": "Nothing here yet. Be the first to share something you learned.",
+      "following": "Posts from people you follow will appear here. Find people through their posts in Latest.",
+      "latest": "No posts yet. Be the first to share something you learned."
     }
+  },
+  "composer": {
+    "title": "New post",
+    "label": "Write a post",
+    "placeholder": "Share something you learned…",
+    "markdown": "Markdown works",
+    "post": "Post",
+    "posting": "Posting…"
+  },
+  "post": {
+    "open": "Open",
+    "more": "More options",
+    "edit": "Edit post",
+    "editLabel": "Edit your post",
+    "save": "Save",
+    "delete": "Delete",
+    "report": "Report",
+    "edited": "edited",
+    "removed": "Removed for breaking community rules.",
+    "showMore": "Show more",
+    "copied": "Link copied.",
+    "share": "Share",
+    "bookmark": "Bookmark",
+    "unbookmark": "Remove bookmark",
+    "replies_one": "{{count}} reply",
+    "replies_other": "{{count}} replies",
+    "insightful_one": "Insightful, {{count}}",
+    "insightful_other": "Insightful, {{count}}",
+    "joinToReact": "Join Scolia to react",
+    "deleteTitle": "Delete this post?",
+    "deleteBody": "It will be removed for everyone. Replies stay, but without your post. This can't be undone.",
+    "title": "Post by {{name}}",
+    "missingTitle": "Post not found",
+    "missingBody": "It may have been deleted, or the link may be wrong."
+  },
+  "comments": {
+    "label": "Replies",
+    "more": "More options for this reply",
+    "reply": "Reply",
+    "replyLabel": "Write a reply",
+    "placeholder": "Write a reply…",
+    "send": "Reply",
+    "empty": "No replies yet.",
+    "emptyCanReply": "No replies yet. Start the conversation.",
+    "deleteTitle": "Delete this reply?",
+    "deleteBody": "Replies to it will stay in place.",
+    "status": {
+      "removed": "Removed for breaking community rules.",
+      "deleted": "This reply was deleted.",
+      "hidden": "You can't see this reply."
+    }
+  },
+  "bookmarks": {
+    "private": "Only you can see what you've saved.",
+    "empty": "Nothing saved yet. Tap the bookmark on any post to keep it here."
+  },
+  "report": {
+    "title": {
+      "post": "Report post",
+      "comment": "Report reply",
+      "user": "Report account"
+    },
+    "reason": "What's wrong?",
+    "details": "Anything else moderators should know? (optional)",
+    "submit": "Send report",
+    "thanks": "Thanks for reporting this. A moderator will review it.",
+    "copyright": "For copyright complaints, use the copyright notice process instead.",
+    "reasons": {
+      "spam": "Spam or advertising",
+      "harassment": "Harassment or abuse",
+      "off_topic": "Not academic",
+      "misinformation": "Misleading information",
+      "other": "Something else"
+    }
+  },
+  "moderation": {
+    "intro": "Open reports, oldest first. One decision closes every report about the same thing.",
+    "empty": "No open reports.",
+    "view": "View in context",
+    "count_one": "{{count}} report",
+    "count_other": "{{count}} reports",
+    "target": {
+      "post": "Post",
+      "comment": "Reply",
+      "user": "Account"
+    },
+    "actions": {
+      "remove": "Remove content",
+      "suspend": "Suspend account",
+      "dismiss": "Dismiss"
+    },
+    "confirm": {
+      "remove": "Remove this content?",
+      "suspend": "Suspend this account?"
+    },
+    "confirmBody": "The author won't be told yet: notifications and appeals come in a later release."
   }
 }

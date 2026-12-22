@@ -11,12 +11,16 @@ from app.core.database import Base
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("status IN ('active', 'suspended')", name="status"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'suspended')", name="status"),
+        CheckConstraint("role IN ('member', 'moderator', 'admin')", name="role"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(254), unique=True)  # stored lower-case
     password_hash: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
+    role: Mapped[str] = mapped_column(String(16), default="member", server_default="member")
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Confirmation of the minimum age, not a date of birth (docs/ARCHITECTURE.md 10.2).
     age_confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -26,6 +30,10 @@ class User(Base):
     )
 
     profile = relationship("Profile", back_populates="user", uselist=False, lazy="joined")
+
+    @property
+    def is_moderator(self) -> bool:
+        return self.role in ("moderator", "admin")
 
 
 class AuthSession(Base):

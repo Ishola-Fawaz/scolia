@@ -3,7 +3,7 @@ import { api, ApiError, setCsrfToken } from "../../lib/api";
 import type { Profile } from "../profiles/types";
 
 export type Session = {
-  user: { id: string; email: string; email_verified: boolean };
+  user: { id: string; email: string; email_verified: boolean; role: "member" | "moderator" | "admin" };
   profile: Profile | null;
   csrf_token: string;
 };

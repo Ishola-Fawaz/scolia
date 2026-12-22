@@ -3,7 +3,10 @@ import { beforeEach, expect, test } from "vitest";
 import { mockApi, openAt, signedOut } from "../test-utils";
 
 beforeEach(() => {
-  mockApi((method, path) => (method === "GET" && path === "/auth/session" ? signedOut : undefined));
+  mockApi((method, path) => {
+    if (method === "GET" && path === "/auth/session") return signedOut;
+    if (path.startsWith("/feed")) return { body: { items: [], next_cursor: null } };
+  });
 });
 
 test("navigation opens a page and marks it as current", async () => {
@@ -31,6 +34,7 @@ test("the theme choice is applied and saved, and System clears it", () => {
 
 test("signed-out visitors see sign-in and join links", async () => {
   openAt("/");
-  expect(await screen.findByRole("link", { name: "Join" })).toHaveAttribute("href", "/join");
-  expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  const header = await screen.findByRole("banner");
+  expect(await within(header).findByRole("link", { name: "Join" })).toHaveAttribute("href", "/join");
+  expect(within(header).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
 });

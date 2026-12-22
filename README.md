@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** early development. Accounts work: joining, email confirmation, signing in and out, password reset and public profiles with academic interests. Posts, communities, questions and the other features below are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
+**Status:** early development. Working now: accounts and profiles; posts with Markdown; threaded replies; Insightful reactions; bookmarks; following and blocking; a feed with For you, Following and Latest; and reporting with a moderators' review queue. Communities, questions and the other features below are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
 
 ## Why Scolia
 
@@ -23,8 +23,8 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | --- | --- | --- |
 | 1. Foundation | API and app skeletons, CI, documentation | Done |
 | 2. Accounts | Registration, email verification, sign-in, profiles, interests | Done |
-| 3. Social core | Posts, comments, reactions, follows, feed, reporting | Next |
-| 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Planned |
+| 3. Social core | Posts, comments, reactions, follows, feed, reporting | Done |
+| 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Next |
 | 5. Search | People, posts, questions and communities | Planned |
 | Later | Resource library, notifications, appeals, public launch | Planned |
 
@@ -132,6 +132,14 @@ Open <http://localhost:5173>. The API reference is at <http://localhost:8000/api
 No email is sent yet. Confirmation and password-reset links appear in the API's terminal instead.
 
 If another project uses port 8000, start the API with `--port 8010` and put `API_URL=http://127.0.0.1:8010` in `frontend/.env`.
+
+### Moderators
+
+Reports go to a review queue at `/moderation`. To make someone a moderator, run this in `backend/`:
+
+```bash
+python -m app.cli set-role their_username moderator
+```
 
 ## Checks
 

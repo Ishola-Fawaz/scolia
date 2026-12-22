@@ -51,6 +51,11 @@ class ProfileIn(BaseModel):
     interests: list[str] = Field(default_factory=list, max_length=10)
 
 
+class ProfileViewer(BaseModel):
+    following: bool
+    blocked: bool
+
+
 class ProfileOut(BaseModel):
     """Public fields only: safe to show anyone."""
 
@@ -71,3 +76,9 @@ class ProfileOut(BaseModel):
             interests=[InterestOut(slug=i.slug, name=i.name) for i in profile.interests],
             joined_at=profile.created_at,
         )
+
+
+class ProfileDetailOut(ProfileOut):
+    follower_count: int
+    following_count: int
+    viewer: ProfileViewer | None  # None when signed out or viewing yourself

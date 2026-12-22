@@ -1,0 +1,231 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router";
+import { Avatar } from "../../components/ui/Avatar";
+import { FormError } from "../../components/ui/form";
+import { Menu, type MenuItem } from "../../components/ui/Menu";
+import { ConfirmDialog } from "../../components/ui/Modal";
+import { api, ApiError } from "../../lib/api";
+import { shortTime } from "../../lib/time";
+import { useSession } from "../auth/session";
+import { ReportDialog } from "../moderation/ReportDialog";
+import { PostItem } from "./PostItem";
+import { PostSkeleton } from "./PostList";
+import { MAX_LENGTH, type Comment, type Post } from "./types";
+
+export function PostPage() {
+  const { t } = useTranslation();
+  const { postId = "" } = useParams();
+  const { data: session } = useSession();
+  const post = useQuery({
+    queryKey: ["post", postId],
+    queryFn: () => api<Post>(`/posts/${postId}`),
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
+  });
+  const comments = useQuery({
+    queryKey: ["comments", postId],
+    queryFn: () => api<Comment[]>(`/posts/${postId}/comments`),
+    enabled: post.isSuccess,
+  });
+
+  if (post.isPending) return <PostSkeleton />;
+  if (post.isError) {
+    const missing = post.error instanceof ApiError && post.error.status === 404;
+    return (
+      <div className="flex flex-col items-start gap-3 px-4 py-6">
+        {missing ? (
+          <>
+            <h1 className="text-title">{t("post.missingTitle")}</h1>
+            <p className="text-body text-ink-muted">{t("post.missingBody")}</p>
+          </>
+        ) : (
+          <FormError error={post.error} />
+        )}
+        <Link className="sc-btn sc-btn-quiet sc-btn-sm" to="/">
+          {t("notFound.home")}
+        </Link>
+      </div>
+    );
+  }
+
+  const canReply = Boolean(session?.profile) && post.data.status === "published";
+  const children = new Map<string | null, Comment[]>();
+  for (const c of comments.data ?? []) {
+    children.set(c.parent_id, [...(children.get(c.parent_id) ?? []), c]);
+  }
+  return (
+    <div>
+      <h1 className="sr-only">{t("post.title", { name: post.data.author.display_name ?? post.data.author.username })}</h1>
+      <PostItem key={post.data.id} post={post.data} full />
+      {canReply && (
+        <div className="border-b border-line p-4">
+          <ReplyForm postId={postId} parentId={null} />
+        </div>
+      )}
+      <section aria-label={t("comments.label")}>
+        {comments.isPending && <PostSkeleton />}
+        {comments.isError && (
+          <div className="p-4">
+            <FormError error={comments.error} />
+          </div>
+        )}
+        {comments.isSuccess && !comments.data.length && (
+          <p className="text-body px-4 py-6 text-ink-muted">{canReply ? t("comments.emptyCanReply") : t("comments.empty")}</p>
+        )}
+        <Thread parentId={null} childrenOf={children} canReply={canReply} postId={postId} />
+      </section>
+    </div>
+  );
+}
+
+function Thread({
+  parentId,
+  childrenOf,
+  canReply,
+  postId,
+}: {
+  parentId: string | null;
+  childrenOf: Map<string | null, Comment[]>;
+  canReply: boolean;
+  postId: string;
+}) {
+  const list = childrenOf.get(parentId);
+  if (!list?.length) return null;
+  return (
+    <ul className={parentId ? "ms-6 border-s-2 border-line" : ""}>
+      {list.map((comment) => (
+        <li key={comment.id}>
+          <CommentItem comment={comment} canReply={canReply && comment.depth < 2} postId={postId} />
+          <Thread parentId={comment.id} childrenOf={childrenOf} canReply={canReply} postId={postId} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CommentItem({ comment, canReply, postId }: { comment: Comment; canReply: boolean; postId: string }) {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const [replying, setReplying] = useState(false);
+  const [dialog, setDialog] = useState<"delete" | "report" | null>(null);
+  const remove = useMutation({
+    mutationFn: () => api(`/comments/${comment.id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      setDialog(null);
+      void queryClient.invalidateQueries({ queryKey: ["comments", postId] });
+      void queryClient.invalidateQueries({ queryKey: ["post", postId] });
+    },
+  });
+
+  if (comment.status !== "published" || !comment.author) {
+    return <p className="text-body px-4 py-3 text-ink-muted">{t(`comments.status.${comment.status}`)}</p>;
+  }
+  const name = comment.author.display_name ?? comment.author.username;
+  const items: MenuItem[] = !session?.profile
+    ? []
+    : comment.own
+      ? [{ label: t("post.delete"), onSelect: () => setDialog("delete"), danger: true }]
+      : [{ label: t("post.report"), onSelect: () => setDialog("report") }];
+
+  return (
+    <div className="flex gap-3 px-4 py-3">
+      <Avatar name={name} size="sm" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="sc-post-head">
+            <Link className="sc-name hover:underline" to={`/u/${comment.author.username}`}>
+              {name}
+            </Link>
+            <span>@{comment.author.username}</span>
+            <span aria-hidden>·</span>
+            <time className="sc-time" dateTime={comment.created_at}>
+              {shortTime(comment.created_at, Date.now(), i18n.language)}
+            </time>
+          </div>
+          <Menu label={t("comments.more")} items={items} />
+        </div>
+        <div className="sc-post-body sc-prose" dangerouslySetInnerHTML={{ __html: comment.body_html }} />
+        {canReply && !replying && (
+          <button className="text-meta mt-1 text-ink-muted hover:text-ink" type="button" onClick={() => setReplying(true)}>
+            {t("comments.reply")}
+          </button>
+        )}
+        {replying && (
+          <div className="mt-2">
+            <ReplyForm postId={postId} parentId={comment.id} onDone={() => setReplying(false)} />
+          </div>
+        )}
+        <FormError error={remove.error} />
+      </div>
+      {dialog === "delete" && (
+        <ConfirmDialog
+          title={t("comments.deleteTitle")}
+          body={t("comments.deleteBody")}
+          confirm={t("post.delete")}
+          cancel={t("common.cancel")}
+          danger
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate()}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === "report" && (
+        <ReportDialog target={{ target_type: "comment", target_id: comment.id }} onClose={() => setDialog(null)} />
+      )}
+    </div>
+  );
+}
+
+function ReplyForm({ postId, parentId, onDone }: { postId: string; parentId: string | null; onDone?: () => void }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [body, setBody] = useState("");
+  const send = useMutation({
+    mutationFn: () => api<Comment>(`/posts/${postId}/comments`, { method: "POST", body: { body, parent_id: parentId } }),
+    onSuccess: () => {
+      setBody("");
+      onDone?.();
+      void queryClient.invalidateQueries({ queryKey: ["comments", postId] });
+      void queryClient.invalidateQueries({ queryKey: ["post", postId] });
+      void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    },
+  });
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        send.mutate();
+      }}
+    >
+      <FormError error={send.error} />
+      <textarea
+        className="sc-input sc-textarea"
+        aria-label={parentId ? t("comments.replyLabel") : t("comments.label")}
+        placeholder={t("comments.placeholder")}
+        rows={2}
+        value={body}
+        autoFocus={Boolean(parentId)}
+        onChange={(event) => setBody(event.target.value)}
+        data-cursor="text"
+      />
+      <div className="flex items-center justify-end gap-2">
+        {body.length > MAX_LENGTH && <span className="sc-composer-count text-danger">{body.length} / {MAX_LENGTH}</span>}
+        {onDone && (
+          <button className="sc-btn sc-btn-quiet sc-btn-sm" type="button" onClick={onDone}>
+            {t("common.cancel")}
+          </button>
+        )}
+        <button
+          className="sc-btn sc-btn-primary sc-btn-sm"
+          type="submit"
+          disabled={!body.trim() || body.length > MAX_LENGTH || send.isPending}
+        >
+          {t("comments.send")}
+        </button>
+      </div>
+    </form>
+  );
+}
