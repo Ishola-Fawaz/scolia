@@ -43,7 +43,8 @@ def mount_web_app(app: FastAPI, settings: Settings, api_prefix: str) -> None:
     if not index.is_file():
         raise RuntimeError(f"WEB_DIST is set but {index} doesn't exist. Build the frontend first.")
 
-    @app.get("/{path:path}", include_in_schema=False)
+    # HEAD too: uptime monitors and link checkers use it, and FastAPI doesn't add it.
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def web_app(path: str):
         if path == api_prefix.strip("/") or path.startswith(api_prefix.strip("/") + "/"):
             return JSONResponse(

@@ -229,6 +229,13 @@ def test_pages_get_the_app_and_assets_are_cached(site) -> None:
     assert site.get("/brand/logo.svg").headers["cache-control"] == "public, max-age=3600"
 
 
+def test_head_requests_get_headers_without_a_body(site) -> None:
+    for path in ("/", "/q/some-question", "/assets/app-abc123.js"):
+        response = site.head(path)
+        assert response.status_code == 200 and response.content == b""
+    assert site.head("/").headers["cache-control"] == "no-cache"
+
+
 def test_api_paths_never_return_the_app(site) -> None:
     assert site.get("/api/v1/health").json() == {"status": "ok"}
     missing = site.get("/api/v1/nowhere")
