@@ -18,9 +18,10 @@ services:
       # The free plan has no pre-deploy step, so migrations run when the container starts.
       - key: RUN_MIGRATIONS
         value: "true"
-      # Render's proxy is the one hop in front of the API. Check with /api/v1/health/client.
+      # Render adds three addresses: the visitor's, its edge's and an internal hop.
+      # Checked on staging in December 2026; check again with /api/v1/health/client.
       - key: TRUSTED_PROXIES
-        value: "1"
+        value: "3"
       # Neon's connection string, pasted as Neon gives it.
       - key: DATABASE_URL
         sync: false

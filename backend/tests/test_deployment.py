@@ -99,6 +99,9 @@ def request_from(peer: str, *forwarded: str) -> Request:
         (1, ["6.6.6.6, 203.0.113.9"], "203.0.113.9"),  # the visitor invented 6.6.6.6
         (2, ["6.6.6.6, 203.0.113.9, 10.0.0.7"], "203.0.113.9"),
         (1, ["6.6.6.6", "203.0.113.9"], "203.0.113.9"),  # repeated headers count as one list
+        # Render: the visitor, Render's edge, an internal hop; with and without a faked entry
+        (3, ["203.0.113.9, 198.51.100.4, 10.0.0.7"], "203.0.113.9"),
+        (3, ["6.6.6.6, 203.0.113.9, 198.51.100.4, 10.0.0.7"], "203.0.113.9"),
         (3, ["203.0.113.9, 10.0.0.7"], "203.0.113.9"),  # fewer entries than proxies
         (1, [], "10.0.0.2"),
     ],

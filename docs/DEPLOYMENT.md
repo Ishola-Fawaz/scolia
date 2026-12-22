@@ -44,7 +44,9 @@ Render asks for these values only when the Blueprint is first created. To change
 1. Open `/api/v1/health/ready` on the staging address. It should show `{"status":"ok"}`.
 2. Open `/api/v1/health/client`. It shows which address the API thinks you're visiting from:
    - `client_ip` must be your own public address. Compare it with any "what is my IP" site.
-   - If it isn't, look at `forwarded_for`. If your address is followed by *n* other addresses, set `TRUSTED_PROXIES` to *n* + 1 on the service's **Environment** page.
+   - If it isn't, look at `forwarded_for`. If your address is followed by *n* other addresses, set `TRUSTED_PROXIES` to *n* + 1. Change it on the **Environment** page for an immediate fix, and in `render.yaml` too: when the Blueprint syncs, it can put the file's value back.
+
+   In December 2026, Render passed three addresses: the visitor's, then Render's edge, then an internal hop. That's why `render.yaml` sets `3`.
 
    This matters because rate limits are counted per visitor. If the setting is too low, every tester shares one limit and sign-ups soon fail with "Too many attempts". If it's too high, people can choose the address they're counted under.
 3. Open the site, join with your own email address and confirm it from the email.
@@ -55,6 +57,22 @@ Render asks for these values only when the Blueprint is first created. To change
    .venv\Scripts\python -m app.cli set-role your_username moderator
    Remove-Item Env:DATABASE_URL
    ```
+
+## Use your own domain
+
+1. On the service's **Settings** page, under **Custom Domains**, add the domain, for example `scolia.xyz`. Render adds the `www` version as well and redirects it.
+2. At your DNS provider, set two records, and delete any `AAAA` records on the domain:
+
+   | Type | Name | Value |
+   | --- | --- | --- |
+   | `A` | `@` | `216.24.57.1`, Render's address. A bare domain can't use a `CNAME`. |
+   | `CNAME` | `www` | The service's address without `https://`, for example `scolia-staging.onrender.com` |
+
+   Edit the provider's existing `A` record rather than adding a second one. Leave the email records alone.
+3. Click **Verify** on Render. It creates the HTTPS certificate itself.
+4. On the **Environment** page, set `FRONTEND_URL` to the new address, such as `https://scolia.xyz`, so email links use it.
+
+To stop the site also answering at `onrender.com`, set **Render Subdomain** to **Disabled** under **Custom Domains**.
 
 ## Deploys
 
@@ -67,7 +85,7 @@ Every push to `main` deploys automatically once GitHub Actions passes (`autoDepl
 | `ENVIRONMENT` | `staging` | Turns on secure cookies and HSTS, and keeps staging out of search engines. Staging refuses to start without email settings. |
 | `DATABASE_URL` | from Neon | The database. Connection strings that start with `postgres://` or `postgresql://` are accepted as they are. |
 | `RUN_MIGRATIONS` | `true` | Run `alembic upgrade head` when the container starts. Render's free plan has no pre-deploy step. |
-| `TRUSTED_PROXIES` | `1` | Proxies in front of the API that add to `X-Forwarded-For`. Check with `/api/v1/health/client`. |
+| `TRUSTED_PROXIES` | `3` | Proxies in front of the API that add to `X-Forwarded-For`. Check with `/api/v1/health/client`. |
 | `EMAIL_BACKEND` | `smtp` | `console` writes emails to the log, and is only allowed in development and tests. |
 | `SMTP_HOST` | `smtp.resend.com` | The provider's SMTP server. |
 | `SMTP_PORT` | `2587` | Not 25, 465 or 587 on Render's free plan. |
@@ -75,7 +93,7 @@ Every push to `main` deploys automatically once GitHub Actions passes (`autoDepl
 | `SMTP_USERNAME` | `resend` | The provider's SMTP user name. |
 | `SMTP_PASSWORD` | the API key | Secret. Enter it only in Render. |
 | `EMAIL_FROM` | your sender | Must use a domain verified with the provider. |
-| `FRONTEND_URL` | not set | The address used in email links. On Render it defaults to the service's own address. Set it when you add a custom domain. |
+| `FRONTEND_URL` | your domain | The address used in email links, without a slash at the end. On Render it defaults to the service's own address. Set it on the **Environment** page when you add a custom domain. |
 | `PORT` | set by Render | The port the container listens on. |
 
 ## What to expect on the free plans
