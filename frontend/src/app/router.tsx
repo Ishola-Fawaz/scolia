@@ -1,5 +1,11 @@
 import type { RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
+import { JoinPage } from "../features/auth/JoinPage";
+import { ForgotPasswordPage, ResetPasswordPage } from "../features/auth/PasswordResetPages";
+import { SignInPage } from "../features/auth/SignInPage";
+import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
+import { ProfileFormPage } from "../features/profiles/ProfileFormPage";
+import { MyProfileRedirect, ProfilePage } from "../features/profiles/ProfilePage";
 import { NotFoundPage } from "./NotFoundPage";
 import { PlaceholderPage } from "./PlaceholderPage";
 
@@ -14,8 +20,16 @@ export const routes: RouteObject[] = [
       { path: "questions", element: <PlaceholderPage page="questions" /> },
       { path: "library", element: <PlaceholderPage page="library" /> },
       { path: "notifications", element: <PlaceholderPage page="notifications" /> },
-      { path: "profile", element: <PlaceholderPage page="profile" /> },
       { path: "compose", element: <PlaceholderPage page="compose" /> },
+      { path: "sign-in", element: <SignInPage /> },
+      { path: "join", element: <JoinPage /> },
+      { path: "verify-email", element: <VerifyEmailPage /> },
+      { path: "forgot-password", element: <ForgotPasswordPage /> },
+      { path: "reset-password", element: <ResetPasswordPage /> },
+      { path: "welcome", element: <ProfileFormPage mode="welcome" /> },
+      { path: "profile", element: <MyProfileRedirect /> },
+      { path: "profile/edit", element: <ProfileFormPage mode="edit" /> },
+      { path: "u/:username", element: <ProfilePage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

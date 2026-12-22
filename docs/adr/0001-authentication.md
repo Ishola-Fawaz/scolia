@@ -1,6 +1,6 @@
 # 1. Server-side sessions for authentication
 
-**Status:** accepted, December 2026. Not implemented yet.
+**Status:** accepted and implemented, December 2026.
 
 ## Context
 

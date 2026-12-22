@@ -7,7 +7,6 @@ type Page =
   | "questions"
   | "library"
   | "notifications"
-  | "profile"
   | "compose";
 
 export function PlaceholderPage({ page }: { page: Page }) {

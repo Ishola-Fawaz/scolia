@@ -10,13 +10,25 @@ export class ApiError extends Error {
   }
 }
 
+let csrfToken: string | null = null;
+
+/** Called whenever the session is loaded, so state-changing requests can prove they're from us. */
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+}
+
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const method = init.method ?? "GET";
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
-      method: init.method ?? "GET",
+      method,
       credentials: "same-origin",
-      headers: init.body === undefined ? {} : { "Content-Type": "application/json" },
+      headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {

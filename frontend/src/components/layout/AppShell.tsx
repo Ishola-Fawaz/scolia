@@ -1,6 +1,7 @@
-import { User } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet } from "react-router";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
+import { useSession } from "../../features/auth/session";
+import { Avatar } from "../ui/Avatar";
 import { Dock } from "./Dock";
 import { Logo } from "./Logo";
 import { Rail } from "./Rail";
@@ -8,6 +9,12 @@ import { ThemeSwitch } from "./ThemeSwitch";
 
 export function AppShell() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const { data: session } = useSession();
+  // Signed-in people pick a username before using the rest of Scolia.
+  if (session && !session.profile && pathname !== "/welcome") return <Navigate to="/welcome" replace />;
+  const name = session?.profile ? (session.profile.display_name ?? session.profile.username) : "";
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1140px] justify-center">
       <a href="#content" className="sc-btn sc-btn-primary sr-only z-20 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
@@ -20,9 +27,22 @@ export function AppShell() {
             <Logo mark />
           </Link>
           <ThemeSwitch />
-          <Link to="/profile" className="sc-iconbtn sm:hidden" aria-label={t("nav.profile")}>
-            <User size={20} strokeWidth={1.75} aria-hidden />
-          </Link>
+          {session?.profile ? (
+            <Link to="/profile" className="rounded-full" aria-label={t("nav.yourProfile")} data-cursor="link">
+              <Avatar name={name} size="sm" />
+            </Link>
+          ) : session === null ? (
+            <div className="flex gap-2">
+              <Link className="sc-btn sc-btn-quiet sc-btn-sm" to="/sign-in" data-cursor="link">
+                {t("auth.signIn.link")}
+              </Link>
+              <Link className="sc-btn sc-btn-outline sc-btn-sm" to="/join" data-cursor="link">
+                {t("auth.join.link")}
+              </Link>
+            </div>
+          ) : (
+            <span />
+          )}
         </header>
         <main id="content" tabIndex={-1} className="pb-28 outline-none sm:pb-8">
           <Outlet />

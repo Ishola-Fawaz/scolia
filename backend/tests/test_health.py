@@ -1,6 +1,3 @@
-import os
-
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -16,8 +13,7 @@ def test_live(client: TestClient) -> None:
     assert response.headers["X-Request-ID"]
 
 
-@pytest.mark.skipif("DATABASE_URL" not in os.environ, reason="needs PostgreSQL: set DATABASE_URL")
-def test_ready_with_database(client: TestClient) -> None:
+def test_ready_with_database(database: str, client: TestClient) -> None:
     assert client.get("/api/v1/health/ready").status_code == 200
 
 

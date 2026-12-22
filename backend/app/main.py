@@ -3,10 +3,13 @@
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import models  # noqa: F401  (registers every table)
 from app.core import health
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import add_request_logging, configure_logging
+from app.modules.auth.router import router as auth_router
+from app.modules.profiles.router import router as profiles_router
 
 API_PREFIX = "/api/v1"
 
@@ -34,7 +37,9 @@ def create_app() -> FastAPI:
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(health.router)
-    # Include each module's router here as it is built.
+    api.include_router(auth_router)
+    api.include_router(profiles_router)
+    # Include each new module's router here.
     app.include_router(api)
     return app
 

@@ -9,6 +9,7 @@
     "library": "Library",
     "notifications": "Notifications",
     "profile": "Profile",
+    "yourProfile": "Your profile",
     "compose": "New post",
     "post": "Post"
   },
@@ -25,7 +26,6 @@
     "questions": "Ask academic questions, answer them and vote on the best answers.",
     "library": "Browse lecture notes, papers and other resources people share.",
     "notifications": "Replies, answers and follows will appear here.",
-    "profile": "Your public profile and contributions will appear here.",
     "compose": "Write posts and questions from here.",
     "status": "This page isn't built yet."
   },
@@ -33,5 +33,76 @@
     "title": "Page not found",
     "body": "The link may be wrong, or the page may have been removed.",
     "home": "Go to Home"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 10 characters. A few words together works well.",
+    "backToSignIn": "Back to sign in",
+    "signIn": {
+      "title": "Sign in to Scolia",
+      "submit": "Sign in",
+      "pending": "Signing in…",
+      "link": "Sign in",
+      "forgot": "Forgot your password?",
+      "new": "New to Scolia?"
+    },
+    "join": {
+      "title": "Join Scolia",
+      "intro": "Ask questions, share what you learn and find people who study what you do. Your email stays private.",
+      "submit": "Create account",
+      "pending": "Creating account…",
+      "link": "Join",
+      "existing": "Already have an account?",
+      "age": "I'm 16 or older",
+      "policies": "I agree to the Terms of Service and Privacy Policy"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "body": "If {{email}} can be used, we've sent it a link to confirm your account. The link works for 24 hours.",
+      "resend": "Send a new link",
+      "resent": "We've sent a new link. Check your spam folder if it doesn't arrive in a few minutes."
+    },
+    "verify": {
+      "title": "Confirming your email",
+      "pending": "Confirming your email address…",
+      "again": "Sign in to get a new link"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your account's email and we'll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sent": "If that email has an account, we've sent it a reset link. It works for 1 hour."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "password": "New password",
+      "submit": "Save password",
+      "again": "Request a new link",
+      "done": "Password changed. Sign in with your new password. You've been signed out on other devices."
+    }
+  },
+  "profile": {
+    "edit": "Edit profile",
+    "signOut": "Sign out",
+    "joined": "Joined {{date}}",
+    "missingTitle": "Profile not found",
+    "missingBody": "Check the username, or the account may have been removed.",
+    "form": {
+      "welcomeTitle": "Set up your profile",
+      "welcomeIntro": "Choose how people see you. Only your username is required, and you can change everything later.",
+      "editTitle": "Edit profile",
+      "username": "Username",
+      "usernameHint": "3 to 30 letters, numbers or underscores. This is your public name.",
+      "displayName": "Display name",
+      "institution": "Institution",
+      "optional": "Optional",
+      "bio": "Bio",
+      "interests": "Interests",
+      "interestsHint": "Choose up to 10. They shape what you see.",
+      "welcomeSubmit": "Continue",
+      "editSubmit": "Save profile",
+      "saving": "Saving…"
+    }
   }
 }

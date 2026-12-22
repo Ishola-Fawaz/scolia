@@ -1,0 +1,41 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, ApiError, setCsrfToken } from "../../lib/api";
+import type { Profile } from "../profiles/types";
+
+export type Session = {
+  user: { id: string; email: string; email_verified: boolean };
+  profile: Profile | null;
+  csrf_token: string;
+};
+
+export const SESSION_KEY = ["session"];
+
+/** The signed-in person, or null when signed out. */
+export function useSession() {
+  return useQuery({
+    queryKey: SESSION_KEY,
+    queryFn: async () => {
+      try {
+        const session = await api<Session>("/auth/session");
+        setCsrfToken(session.csrf_token);
+        return session;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          setCsrfToken(null);
+          return null;
+        }
+        throw error;
+      }
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Store a session returned by sign-in or email verification. */
+export function useSetSession() {
+  const client = useQueryClient();
+  return (session: Session | null) => {
+    setCsrfToken(session?.csrf_token ?? null);
+    client.setQueryData(SESSION_KEY, session);
+  };
+}

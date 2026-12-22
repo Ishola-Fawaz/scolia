@@ -37,6 +37,8 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: alembic upgrade head
+      - run: alembic check
+      - run: alembic downgrade base && alembic upgrade head
       - run: pytest
 
   frontend:

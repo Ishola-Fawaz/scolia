@@ -3,10 +3,9 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+import app.models  # noqa: F401  (registers every table)
 from app.core.config import get_settings
 from app.core.database import Base
-
-# Import each module's models here as it is built, so autogenerate can see its tables.
 
 target_metadata = Base.metadata
 

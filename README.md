@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** early development. This repository currently holds the project skeleton: a running API with health checks, an app shell with navigation and themes, and automated checks. Accounts, posts and the other features below are planned, not built.
+**Status:** early development. Accounts work: joining, email confirmation, signing in and out, password reset and public profiles with academic interests. Posts, communities, questions and the other features below are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
 
 ## Why Scolia
 
@@ -21,9 +21,9 @@ Scolia is an open-source social network for academic life: a place to ask questi
 
 | Stage | Scope | State |
 | --- | --- | --- |
-| 1. Foundation | API and app skeletons, CI, documentation | In progress |
-| 2. Accounts | Registration, email verification, sign-in, profiles, interests | Next |
-| 3. Social core | Posts, comments, reactions, follows, feed, reporting | Planned |
+| 1. Foundation | API and app skeletons, CI, documentation | Done |
+| 2. Accounts | Registration, email verification, sign-in, profiles, interests | Done |
+| 3. Social core | Posts, comments, reactions, follows, feed, reporting | Next |
 | 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Planned |
 | 5. Search | People, posts, questions and communities | Planned |
 | Later | Resource library, notifications, appeals, public launch | Planned |
@@ -54,7 +54,7 @@ flowchart LR
 
 Key decisions:
 
-- **Sessions, not tokens in the browser.** Logins will use server-side sessions in HttpOnly cookies with CSRF protection ([ADR 1](docs/adr/0001-authentication.md)).
+- **Sessions, not tokens in the browser.** Sign-ins use server-side sessions in HttpOnly cookies, with a CSRF token on every change ([ADR 1](docs/adr/0001-authentication.md)).
 - **One error format.** Every API error returns `{"error": {"code", "message", "fields"}}`.
 - **Simple first.** No microservices, Kubernetes or machine-learning ranking until there's a proven need.
 
@@ -129,6 +129,8 @@ npm run dev
 
 Open <http://localhost:5173>. The API reference is at <http://localhost:8000/api/v1/docs>.
 
+No email is sent yet. Confirmation and password-reset links appear in the API's terminal instead.
+
 If another project uses port 8000, start the API with `--port 8010` and put `API_URL=http://127.0.0.1:8010` in `frontend/.env`.
 
 ## Checks
@@ -141,7 +143,7 @@ ruff check . && ruff format --check . && pytest
 npm run lint && npm test && npm run build
 ```
 
-The database test is skipped unless `DATABASE_URL` is set as an environment variable. CI runs everything, including the Docker setup.
+Backend tests need PostgreSQL. They use the database in `DATABASE_URL` if its name ends in `_test`; otherwise they use your `.env` database with `_test` added to its name (`scolia_test`). Tests that can't reach it are skipped. CI runs everything, including the Docker setup.
 
 ## Documentation
 

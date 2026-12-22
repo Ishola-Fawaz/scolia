@@ -14,9 +14,24 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
     log_level: str = "INFO"
 
+    # Where links in emails point.
+    frontend_url: str = "http://localhost:5173"
+    # "console" writes emails to the log. A real provider is needed before launch.
+    email_backend: Literal["console"] = "console"
+
+    session_days: int = 30
+    minimum_age: int = 16
+    # Bump a version when a policy changes materially; users then accept again.
+    terms_version: str = "2026-12-draft"
+    privacy_version: str = "2026-12-draft"
+
     @property
     def show_docs(self) -> bool:
         return self.environment != "production"
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.environment in ("staging", "production")
 
 
 @lru_cache
