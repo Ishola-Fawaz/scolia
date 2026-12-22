@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     # API is reached directly. Getting this right keeps rate limits per visitor.
     trusted_proxies: int = 0
 
+    # Where background jobs run (docs/adr/0002-background-jobs.md):
+    # "thread"   inside the API process, as on Render's free plan and in development
+    # "separate" only in `python -m app.worker`, as in Docker Compose
+    # "inline"   straight after each commit, in the same thread (tests)
+    worker: Literal["thread", "separate", "inline"] = "thread"
+
     # The built web app (frontend/dist). When set, the API also serves the app, so one
     # container is the whole site (used on Render).
     web_dist: str | None = None

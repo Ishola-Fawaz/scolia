@@ -35,6 +35,11 @@
 .sc-dock-item:hover { color: var(--ink); background: var(--hover); }
 .sc-dock-item[aria-current="page"] { background: var(--inverse); color: var(--on-inverse); }
 .sc-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+.sc-rail-ico .sc-dot { top: 5px; right: 6px; }
+.sc-rail-item[aria-current="page"] .sc-dot, .sc-dock-item[aria-current="page"] .sc-dot { background: var(--on-inverse); box-shadow: 0 0 0 2px var(--inverse); }
+/* An item reached from a notification: highlighted briefly, then back to normal. */
+.sc-arrived { animation: sc-arrived 2.4s ease-out; }
+@keyframes sc-arrived { from { background: var(--hover); } to { background: transparent; } }
 .sc-dock-compose { width: var(--dock-height); height: var(--dock-height); border-radius: var(--radius-pill); border: 0; background: var(--inverse); color: var(--on-inverse); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); cursor: pointer; }
 
 /* Rail (tablet/desktop) */
@@ -44,7 +49,7 @@
 .sc-rail-item:hover { background: var(--hover); }
 .sc-rail-item[aria-current="page"] { font-weight: 600; }
 .sc-rail-item[aria-current="page"] .sc-rail-ico { background: var(--inverse); color: var(--on-inverse); }
-.sc-rail-ico { width: 36px; height: 36px; margin-inline-start: -8px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; }
+.sc-rail-ico { position: relative; width: 36px; height: 36px; margin-inline-start: -8px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; }
 
 /* Avatar */
 .sc-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--avatar-md); height: var(--avatar-md); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }

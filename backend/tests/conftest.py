@@ -12,7 +12,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 
 from app.core.config import get_settings
@@ -28,6 +28,7 @@ def _test_database_url() -> str:
 
 os.environ["DATABASE_URL"] = _test_database_url()
 os.environ["ENVIRONMENT"] = "test"
+os.environ["WORKER"] = "inline"  # jobs run right after each commit, before the response
 get_settings.cache_clear()
 get_engine.cache_clear()
 
@@ -45,26 +46,22 @@ def database() -> str:
     return url
 
 
-def _truncate() -> None:
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name not in KEEP)
+def _empty_tables() -> None:
+    # DELETE, not TRUNCATE: on tables this small it's many times faster. Children go before
+    # their parents, so no foreign key gets in the way.
     with get_engine().begin() as connection:
-        connection.execute(text(f"TRUNCATE {tables} CASCADE"))
+        for table in reversed(Base.metadata.sorted_tables):
+            if table.name not in KEEP:
+                connection.execute(table.delete())
 
 
 @pytest.fixture
 def db_tables(database: str):
     # Before as well as after: migrations seed rows (like starter communities) that tests
     # shouldn't see.
-    _truncate()
+    _empty_tables()
     yield
-    _truncate()
-
-
-@pytest.fixture(autouse=True)
-def _fresh_rate_limits():
-    from app.core import rate_limit
-
-    rate_limit.reset()
+    _empty_tables()
 
 
 @pytest.fixture
@@ -79,8 +76,9 @@ def outbox(monkeypatch) -> list[dict[str, str]]:
     """Emails the app sends, instead of logging them."""
     sent: list[dict[str, str]] = []
 
-    def fake_send(to: str, subject: str, body: str) -> None:
+    def fake_send(to: str, subject: str, body: str) -> bool:
         sent.append({"to": to, "subject": subject, "body": body})
+        return True
 
     monkeypatch.setattr("app.modules.auth.service.send_email", fake_send)
     return sent

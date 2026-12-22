@@ -1,11 +1,13 @@
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
+import { useHasNewNotifications } from "../../features/notifications/useHasNew";
 import { navItems } from "./nav";
 
 /** Phone navigation: a floating tray with a separate compose button. */
 export function Dock() {
   const { t } = useTranslation();
+  const hasNew = useHasNewNotifications();
   return (
     <nav
       aria-label={t("nav.main")}
@@ -15,11 +17,21 @@ export function Dock() {
         <div className="sc-dock-tray">
           {navItems
             .filter((item) => item.dock)
-            .map(({ key, to, icon: Icon }) => (
-              <NavLink key={key} to={to} end={to === "/"} className="sc-dock-item" aria-label={t(`nav.${key}`)}>
-                <Icon size={22} strokeWidth={1.75} aria-hidden />
-              </NavLink>
-            ))}
+            .map(({ key, to, icon: Icon }) => {
+              const dot = key === "notifications" && hasNew;
+              return (
+                <NavLink
+                  key={key}
+                  to={to}
+                  end={to === "/"}
+                  className="sc-dock-item"
+                  aria-label={dot ? t("nav.withNew", { label: t(`nav.${key}`) }) : t(`nav.${key}`)}
+                >
+                  <Icon size={22} strokeWidth={1.75} aria-hidden />
+                  {dot && <span className="sc-dot" aria-hidden />}
+                </NavLink>
+              );
+            })}
         </div>
         <Link to="/compose" className="sc-dock-compose" aria-label={t("nav.compose")}>
           <Plus size={22} strokeWidth={1.75} aria-hidden />

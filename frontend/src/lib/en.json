@@ -14,7 +14,9 @@
     "post": "Post",
     "bookmarks": "Bookmarks",
     "moderation": "Moderation",
-    "ask": "Ask a question"
+    "ask": "Ask a question",
+    "new": ", new",
+    "withNew": "{{label}}, new"
   },
   "theme": {
     "label": "Theme",
@@ -24,7 +26,6 @@
   },
   "placeholder": {
     "library": "Browse lecture notes, papers and other resources people share.",
-    "notifications": "Replies, answers and follows will appear here.",
     "status": "This page isn't built yet."
   },
   "notFound": {
@@ -363,5 +364,31 @@
     "count_one": "{{count}} result",
     "count_other": "{{count}} results",
     "seeAll": "See all {{section}}"
+  },
+  "notifications": {
+    "intro": "Replies, answers and new followers. They're shown here only: Scolia never emails you about them.",
+    "tabs": {
+      "label": "Notifications",
+      "activity": "Activity",
+      "settings": "Settings"
+    },
+    "empty": "Nothing yet. When someone replies to you, answers your question or follows you, it shows up here.",
+    "new": "New",
+    "kind": {
+      "post_reply": "<strong>{{name}}</strong> replied to your post",
+      "comment_reply": "<strong>{{name}}</strong> replied to you",
+      "answer": "<strong>{{name}}</strong> answered your question",
+      "answer_accepted": "<strong>{{name}}</strong> accepted your answer",
+      "follow": "<strong>{{name}}</strong> started following you"
+    },
+    "settings": {
+      "title": "Show me",
+      "hint": "Turn off anything you'd rather not hear about. It stops new notifications of that kind.",
+      "replies": "Replies to my posts and replies",
+      "answers": "Answers to my questions",
+      "accepted": "When my answer is accepted",
+      "follows": "New followers",
+      "saved": "Saved."
+    }
   }
 }

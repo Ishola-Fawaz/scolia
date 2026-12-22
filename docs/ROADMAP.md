@@ -1,13 +1,13 @@
 # Roadmap
 
-Stages 1 to 6 are complete: foundation, accounts, the social core, communities with questions and answers, search, and a staging environment. The [README](../README.md#what-works) lists what works today. This document plans the remaining work, up to a public launch.
+Stages 1 to 7 are complete: foundation, accounts, the social core, communities with questions and answers, search, a staging environment, and notifications with background jobs. The [README](../README.md#what-works) lists what works today. This document plans the remaining work, up to a public launch.
 
 The order follows dependencies. The resource library comes after background workers and the trust and safety tools, because it needs both.
 
 | Stage | Scope | Done when |
 | --- | --- | --- |
 | 6. Staging readiness (done) | Real email, correct visitor addresses behind a proxy, deployment setup, migrations on deploy, a deployment guide | Two testers can sign up on staging with real emails and complete the full journey |
-| 7. Background jobs and notifications | Redis and a worker, queued email with retries, in-app notifications, rate limits in Redis | Notifications arrive reliably, and sign-up emails retry if the provider fails |
+| 7. Background jobs and notifications (done) | A job queue and worker, queued email with retries, in-app notifications, shared rate limits | Notifications arrive reliably, and sign-up emails retry if the provider fails |
 | 8. Trust and safety | Appeals, community moderator tools, underage reports, account export and deletion, an audit view | Every moderation decision can be appealed and traced, and members can export or delete their data |
 | 9. Resource library | File storage, uploads, quotas, malware scanning, sandboxed previews, downloads, resource search, copyright takedowns | Members can share and download files safely, and a takedown can be carried out end to end |
 | 10. Beta and release | Security, accessibility and load testing, published policies, production deployment, monitoring, incident procedures | The release checklist passes and the policies are live |
@@ -23,13 +23,14 @@ Staging runs on Render and Neon. The [deployment guide](DEPLOYMENT.md) covers se
 - **Deploys** happen automatically after GitHub Actions passes on `main`. CI builds the Render image and checks it in staging mode.
 - A database that is asleep or unreachable gives a "Try again in a moment" error (HTTP 503) instead of a bare server error. Staging also sends security headers and asks search engines not to index it.
 
-## 7. Background jobs and notifications
+## 7. Background jobs and notifications (done)
 
-- Redis and a background worker (Celery or an equivalent, per [the blueprint](ARCHITECTURE.md)).
-- Emails sent from the queue, with retries.
-- In-app notifications for replies, answers, accepted answers and new followers, fetched by polling. In line with the design principles, they're shown as a quiet dot, never as a count.
-- Notification preferences.
-- The rate limiter moved to Redis, so limits hold across several API processes.
+- **Jobs are queued in PostgreSQL**, not Redis ([ADR 2](adr/0002-background-jobs.md)). On Render's free plan the worker runs inside the web service; Docker Compose runs it as its own container. Redis comes back when something needs it.
+- **Emails are sent from the queue**, with retries after 30 seconds, 2, 10 and 30 minutes. A job holds only an ID, and each link is created when its email is sent. `python -m app.cli jobs` and `retry-failed-jobs` show and rerun them.
+- **In-app notifications** for replies, answers, accepted answers and new followers, checked about once a minute. They're shown as a quiet dot, never a count, and are never emailed. Following someone again soon after unfollowing, or re-accepting an answer, isn't news; blocking someone deletes the notifications between you.
+- **Notification settings** turn each kind on or off.
+- **Rate limits** are counted in PostgreSQL, so they hold across restarts and API processes.
+- **Hourly clean-up** of expired sessions and links, finished jobs, old rate-limit records and notifications read more than six months ago.
 
 ## 8. Trust and safety
 

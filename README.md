@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** the first version is complete, and a staging setup for Render and Neon is ready ([deployment guide](docs/DEPLOYMENT.md)). All six stages so far are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
+**Status:** the first version is complete, and a staging setup for Render and Neon is ready ([deployment guide](docs/DEPLOYMENT.md)). All seven stages so far are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
 
 ## What works
 
@@ -19,15 +19,15 @@ Scolia is an open-source social network for academic life: a place to ask questi
 - **Questions and answers:** asking and answering, up and down votes, and an accepted answer chosen by the asker.
 - **Reputation:** earned from votes and accepted answers. It unlocks voting down and starting communities.
 - **Search:** posts, questions, people and communities, matching partial words.
+- **Notifications:** replies, answers, accepted answers and new followers, shown with a quiet dot (never a count), with a setting for each kind. They stay in Scolia and are never emailed.
+- **Background jobs:** emails are queued in PostgreSQL and retried if the provider is down. Expired sessions, old links and old records are cleaned up every hour.
 - **Moderation:** reports on any content or account, and a review queue where moderators remove content or suspend accounts.
 - **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support.
 
 ## Not built yet
 
 - Resource library and file uploads, with malware scanning
-- Notifications
 - Appeals against moderation decisions, and the copyright notice process
-- Background workers (Redis is in the Docker setup but not used yet)
 - Moderation tools for community moderators: removals go through the site-wide queue
 
 ## Why Scolia
@@ -48,7 +48,8 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Done |
 | 5. Search | People, posts, questions and communities | Done |
 | 6. Staging | Real email, deployment to Render and Neon, migrations on deploy | Done: see [DEPLOYMENT.md](docs/DEPLOYMENT.md) |
-| 7–10 | Notifications, trust and safety, resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
+| 7. Notifications | In-app notifications, background jobs, rate limits that hold across processes | Done |
+| 8–10 | Trust and safety, resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
 
@@ -59,10 +60,9 @@ Scolia is a **modular monolith**: one API to deploy, split inside into modules w
 ```mermaid
 flowchart TD
     B["Browser<br/>React + TypeScript"] -->|"HTTPS, /api/v1"| A["FastAPI<br/>modular monolith"]
-    A --> P[("PostgreSQL<br/>source of truth")]
-    A -.-> R[("Redis<br/>cache and job queue")]
+    A --> P[("PostgreSQL<br/>source of truth and job queue")]
+    W["Worker<br/>email, clean-up"] --> P
     A -.-> S[("Object storage<br/>private files")]
-    R -.-> W["Workers<br/>email, scanning, notifications"]
     W -.-> S
     W -.-> V["Sandboxed preview worker<br/>no outbound network"]
 ```
@@ -77,6 +77,7 @@ flowchart LR
 Key decisions:
 
 - **Sessions, not tokens in the browser.** Sign-ins use server-side sessions in HttpOnly cookies, with a CSRF token on every change ([ADR 1](docs/adr/0001-authentication.md)).
+- **Jobs in PostgreSQL.** Background work is queued in the same transaction as the change that needs it. The worker runs inside the API on Render's free plan, or as its own process ([ADR 2](docs/adr/0002-background-jobs.md)).
 - **One error format.** Every API error returns `{"error": {"code", "message", "fields"}}`.
 - **Simple first.** No microservices, Kubernetes or machine-learning ranking until there's a proven need.
 
@@ -98,6 +99,7 @@ The full reasoning is in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 backend/
   app/core/       settings, database, errors, logging, health checks
   app/modules/    one package per domain (auth, posts, questions…)
+  app/jobs/       background job queue and hourly clean-up (app/worker.py runs them)
   migrations/     Alembic database migrations
   tests/
 frontend/
@@ -118,7 +120,7 @@ docs/             architecture, design system and decision records
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. The API runs the database migrations when it starts.
+Open <http://localhost:8080>. The API runs the database migrations when it starts, and a separate worker container sends emails from the queue.
 
 ### Without Docker
 
@@ -152,7 +154,7 @@ npm run dev
 
 Open <http://localhost:5173>. The API reference is at <http://localhost:8000/api/v1/docs>.
 
-Locally, emails aren't sent: confirmation and password-reset links appear in the API's terminal. Staging sends real email over SMTP.
+Background jobs run inside the API process. Locally, emails aren't sent: confirmation and password-reset links appear in the API's terminal. Staging sends real email over SMTP.
 
 If another project uses port 8000, start the API with `--port 8010` and put `API_URL=http://127.0.0.1:8010` in `frontend/.env`.
 
@@ -199,7 +201,6 @@ These are needed before Scolia is opened to the public ([blueprint section 10](d
 
 - **Policies:** publish the Terms of Service and Privacy Policy, and have them reviewed by a lawyer. Sign-ups currently record acceptance of draft versions (`2026-12-draft`).
 - **Email:** set up the production sender domain and provider. Sending over SMTP is built ([deployment guide](docs/DEPLOYMENT.md)).
-- **Rate limits:** move the rate limiter to Redis. It currently counts per API process, which is only correct with one process.
 - **Moderation:** add appeals and the copyright notice process.
 - **Hosting:** production hosting, a domain, HTTPS, backups and monitoring.
 

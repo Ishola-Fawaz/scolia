@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
+import { useScrollToHash } from "../../components/layout/useScrollToHash";
 import { FormError, TextArea, TextField, fieldErrors } from "../../components/ui/form";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
 import { ConfirmDialog } from "../../components/ui/Modal";
@@ -26,6 +27,7 @@ export function QuestionPage() {
     queryFn: () => api<QuestionDetail>(`/questions/${questionId}`),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   });
+  useScrollToHash(question.isSuccess);
 
   if (question.isPending) return <PostSkeleton />;
   if (question.isError) {
@@ -328,7 +330,9 @@ function AnswerBlock({
       : [];
   return (
     <article
-      className={`flex gap-3 border-b border-line px-4 py-5 ${a.accepted ? "bg-accepted-soft/40" : ""}`}
+      id={`answer-${a.id}`}
+      tabIndex={-1}
+      className={`flex gap-3 border-b border-line px-4 py-5 outline-none ${a.accepted ? "bg-accepted-soft/40" : ""}`}
       aria-label={t("questions.answeredBy", { name: a.author.display_name ?? a.author.username })}
     >
       <VoteControl

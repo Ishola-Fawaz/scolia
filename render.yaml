@@ -22,6 +22,9 @@ services:
       # Checked on staging in December 2026; check again with /api/v1/health/client.
       - key: TRUSTED_PROXIES
         value: "3"
+      # Background jobs run in this service: free services can't have a separate worker.
+      - key: WORKER
+        value: thread
       # Neon's connection string, pasted as Neon gives it.
       - key: DATABASE_URL
         sync: false

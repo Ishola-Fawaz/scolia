@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { Logo } from "./Logo";
 import { useSession } from "../../features/auth/session";
+import { useHasNewNotifications } from "../../features/notifications/useHasNew";
 import { navItems } from "./nav";
 
 /** Navigation from 640px up: icons only, with labels from 1280px. */
 export function Rail() {
   const { t } = useTranslation();
   const { data: session } = useSession();
+  const hasNew = useHasNewNotifications();
   const moderator = session?.user.role === "moderator" || session?.user.role === "admin";
   const visible = navItems.filter(
     (item) => (!("members" in item) || session?.profile) && (!("moderators" in item) || moderator),
@@ -33,8 +35,10 @@ export function Rail() {
         >
           <span className="sc-rail-ico shrink-0">
             <Icon size={22} strokeWidth={1.75} aria-hidden />
+            {key === "notifications" && hasNew && <span className="sc-dot" aria-hidden />}
           </span>
           <span className="sr-only xl:not-sr-only">{t(`nav.${key}`)}</span>
+          {key === "notifications" && hasNew && <span className="sr-only">{t("nav.new")}</span>}
         </NavLink>
       ))}
       <Link

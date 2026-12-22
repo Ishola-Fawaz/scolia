@@ -17,6 +17,7 @@ import { CommunityPage } from "../features/communities/CommunityPage";
 import { AskPage } from "../features/questions/AskPage";
 import { QuestionPage } from "../features/questions/QuestionPage";
 import { QuestionsPage } from "../features/questions/QuestionsPage";
+import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { SearchPage } from "../features/search/SearchPage";
 import { PlaceholderPage } from "./PlaceholderPage";
 
@@ -33,7 +34,7 @@ export const routes: RouteObject[] = [
       { path: "questions/ask", element: <AskPage /> },
       { path: "q/:questionId", element: <QuestionPage /> },
       { path: "library", element: <PlaceholderPage page="library" /> },
-      { path: "notifications", element: <PlaceholderPage page="notifications" /> },
+      { path: "notifications", element: <NotificationsPage /> },
       { path: "compose", element: <ComposePage /> },
       { path: "p/:postId", element: <PostPage /> },
       { path: "bookmarks", element: <BookmarksPage /> },

@@ -1,9 +1,12 @@
 """Imports every model, so SQLAlchemy relationships and Alembic see all tables."""
 
+from app.core.rate_limit import RateLimitHit
+from app.jobs.models import Job
 from app.modules.bookmarks.models import Bookmark
 from app.modules.communities.models import Community, CommunityMember
 from app.modules.follows.models import Block, Follow
 from app.modules.moderation.models import ModerationAction, Report
+from app.modules.notifications.models import Notification, NotificationPreference
 from app.modules.posts.models import Comment, Post
 from app.modules.profiles.models import Interest, Profile, profile_interests
 from app.modules.questions.models import Answer, AnswerVote, Question, QuestionVote
@@ -27,10 +30,14 @@ __all__ = [
     "Comment",
     "Follow",
     "Interest",
+    "Job",
     "ModerationAction",
+    "Notification",
+    "NotificationPreference",
     "PolicyAcceptance",
     "Post",
     "Profile",
+    "RateLimitHit",
     "Reaction",
     "Report",
     "User",

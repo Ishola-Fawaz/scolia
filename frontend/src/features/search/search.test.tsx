@@ -33,7 +33,9 @@ test("typing searches after a pause and groups results by type", async () => {
   expect(screen.getByText(/Partial words work/)).toBeInTheDocument();
   fireEvent.change(screen.getByRole("searchbox", { name: "Search Scolia" }), { target: { value: "entro" } });
 
-  const questions = await screen.findByRole("region", { name: "Questions" });
+  // The search waits 300 ms after typing stops; on a busy machine that, plus rendering, can
+  // pass the default one-second wait.
+  const questions = await screen.findByRole("region", { name: "Questions" }, { timeout: 3000 });
   expect(within(questions).getByRole("link", { name: "Why does entropy always increase?" })).toHaveAttribute("href", "/q/q1");
   expect(router.state.location.search).toBe("?q=entro");
   expect(calls.filter((c) => c.path.startsWith("/search"))).toHaveLength(1);

@@ -15,6 +15,7 @@ from app.modules.communities.service import for_posting
 from app.modules.communities.service import ref as community_ref
 from app.modules.follows.models import Follow
 from app.modules.follows.service import blocked_either_way, hidden_ids
+from app.modules.notifications.service import notify
 from app.modules.posts.models import Comment, Post
 from app.modules.posts.schemas import AuthorOut, CommentOut, PostOut, PostPage, PostViewer
 from app.modules.reactions.models import Reaction
@@ -312,6 +313,25 @@ def add_comment(
     )
     db.add(comment)
     _count_comments(db, post.id, 1)
+    db.flush()
+    if parent_id is None:
+        notify(
+            db,
+            recipient_id=post.author_id,
+            actor_id=user.id,
+            kind="post_reply",
+            post_id=post.id,
+            comment_id=comment.id,
+        )
+    else:
+        notify(
+            db,
+            recipient_id=parent.author_id,
+            actor_id=user.id,
+            kind="comment_reply",
+            post_id=post.id,
+            comment_id=comment.id,
+        )
     db.commit()
     db.refresh(comment)
     return comment

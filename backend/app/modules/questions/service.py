@@ -19,6 +19,7 @@ from app.modules.communities.models import Community
 from app.modules.communities.service import for_posting
 from app.modules.communities.service import ref as community_ref
 from app.modules.follows.service import blocked_either_way, hidden_ids
+from app.modules.notifications.service import notify
 from app.modules.posts.service import author_out
 from app.modules.questions.models import Answer, AnswerVote, Question, QuestionVote
 from app.modules.questions.schemas import (
@@ -275,6 +276,15 @@ def answer(db: Session, question_id: uuid.UUID, user: User, body: str) -> Answer
     created = Answer(question_id=question.id, author_id=user.id, body=body, body_html=render(body))
     db.add(created)
     _count_answers(db, question.id, 1)
+    db.flush()
+    notify(
+        db,
+        recipient_id=question.author_id,
+        actor_id=user.id,
+        kind="answer",
+        question_id=question.id,
+        answer_id=created.id,
+    )
     db.commit()
     db.refresh(created)
     return created
@@ -389,6 +399,14 @@ def accept(db: Session, question_id: uuid.UUID, user: User, answer_id: uuid.UUID
     question.accepted_answer_id = found.id
     if found.author_id != user.id:  # accepting your own answer earns nothing
         reputation.award(db, found.author_id, "answer_accepted", "answer", found.id, user.id)
+        notify(
+            db,
+            recipient_id=found.author_id,
+            actor_id=user.id,
+            kind="answer_accepted",
+            question_id=question.id,
+            answer_id=found.id,
+        )
     db.commit()
     return question
 

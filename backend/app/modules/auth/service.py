@@ -1,8 +1,8 @@
 """Registration, sign-in and recovery. Responses never reveal whether an email has an account."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import BackgroundTasks
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -17,6 +17,7 @@ from app.core.security import (
     verify_password,
 )
 from app.integrations.email import send_email
+from app.jobs.queue import Retry, enqueue, task
 from app.modules.auth.schemas import RegisterIn
 from app.modules.users.models import AccountToken, AuthSession, PolicyAcceptance, User
 
@@ -63,18 +64,11 @@ def _link(path: str, token: str) -> str:
     return f"{get_settings().frontend_url}{path}?token={token}"
 
 
-def _send_verification(db: Session, user: User, background: BackgroundTasks) -> None:
-    link = _link("/verify-email", _issue_token(db, user, VERIFY_EMAIL))
-    background.add_task(
-        send_email,
-        user.email,
-        "Confirm your email for Scolia",
-        f"Open this link to confirm your email address:\n\n{link}\n\n"
-        "It works for 24 hours. If you didn't sign up for Scolia, ignore this email.",
-    )
+def _send_verification(db: Session, user: User) -> None:
+    enqueue(db, "auth.verify_email", user_id=str(user.id))
 
 
-def register(db: Session, data: RegisterIn, background: BackgroundTasks) -> None:
+def register(db: Session, data: RegisterIn) -> None:
     password_hash = hash_password(
         data.password
     )  # Always hashed, so timing doesn't reveal accounts.
@@ -99,30 +93,22 @@ def register(db: Session, data: RegisterIn, background: BackgroundTasks) -> None
                     ),
                 ]
             )
-            _send_verification(db, user, background)
+            _send_verification(db, user)
             db.commit()
             return
     if existing is None:
         return
     if existing.email_verified_at is None:
-        _send_verification(db, existing, background)
-        db.commit()
+        _send_verification(db, existing)
     else:
-        background.add_task(
-            send_email,
-            existing.email,
-            "Someone tried to sign up with your email",
-            "Someone tried to create a Scolia account with this email address, "
-            "but you already have one. You can sign in, or reset your password here:\n\n"
-            f"{get_settings().frontend_url}/forgot-password\n\n"
-            "If this wasn't you, you can ignore this email.",
-        )
+        enqueue(db, "auth.already_registered", user_id=str(existing.id))
+    db.commit()
 
 
-def resend_verification(db: Session, email: str, background: BackgroundTasks) -> None:
+def resend_verification(db: Session, email: str) -> None:
     user = _find_user(db, email)
     if user is not None and user.email_verified_at is None and user.status == "active":
-        _send_verification(db, user, background)
+        _send_verification(db, user)
         db.commit()
 
 
@@ -161,8 +147,8 @@ def authenticate(db: Session, email: str, password: str) -> User:
     return user
 
 
-def send_verification(db: Session, user: User, background: BackgroundTasks) -> None:
-    _send_verification(db, user, background)
+def send_verification(db: Session, user: User) -> None:
+    _send_verification(db, user)
     db.commit()
 
 
@@ -187,20 +173,12 @@ def end_session(db: Session, session: AuthSession) -> None:
     db.commit()
 
 
-def request_password_reset(db: Session, email: str, background: BackgroundTasks) -> None:
+def request_password_reset(db: Session, email: str) -> None:
     user = _find_user(db, email)
     if user is None or user.status != "active":
         return
-    link = _link("/reset-password", _issue_token(db, user, RESET_PASSWORD))
+    enqueue(db, "auth.reset_password", user_id=str(user.id))
     db.commit()
-    background.add_task(
-        send_email,
-        user.email,
-        "Reset your Scolia password",
-        f"Open this link to choose a new password:\n\n{link}\n\n"
-        "It works for 1 hour. If you didn't ask for this, ignore this email; "
-        "your password hasn't changed.",
-    )
 
 
 def reset_password(db: Session, token: str, password: str) -> None:
@@ -209,3 +187,63 @@ def reset_password(db: Session, token: str, password: str) -> None:
     user.email_verified_at = user.email_verified_at or _now()  # The link proved they own it.
     db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))  # Sign out everywhere.
     db.commit()
+
+
+# Emails, sent by the job queue. Each link is created when its email is sent, so no
+# working link ever waits in the queue, and a retry sends a fresh one.
+
+
+def _deliver(to: str, subject: str, body: str) -> None:
+    if not send_email(to, subject, body):
+        raise Retry("email not sent")
+
+
+def _active_user(db: Session, user_id: str) -> User | None:
+    user = db.get(User, uuid.UUID(user_id))
+    return user if user is not None and user.status == "active" else None
+
+
+@task("auth.verify_email")
+def deliver_verification(db: Session, user_id: str) -> None:
+    user = _active_user(db, user_id)
+    if user is None or user.email_verified_at is not None:
+        return  # gone, or confirmed already
+    link = _link("/verify-email", _issue_token(db, user, VERIFY_EMAIL))
+    db.commit()  # The link must work before the email arrives.
+    _deliver(
+        user.email,
+        "Confirm your email for Scolia",
+        f"Open this link to confirm your email address:\n\n{link}\n\n"
+        "It works for 24 hours. If you didn't sign up for Scolia, ignore this email.",
+    )
+
+
+@task("auth.already_registered")
+def deliver_already_registered(db: Session, user_id: str) -> None:
+    user = _active_user(db, user_id)
+    if user is None:
+        return
+    _deliver(
+        user.email,
+        "Someone tried to sign up with your email",
+        "Someone tried to create a Scolia account with this email address, "
+        "but you already have one. You can sign in, or reset your password here:\n\n"
+        f"{get_settings().frontend_url}/forgot-password\n\n"
+        "If this wasn't you, you can ignore this email.",
+    )
+
+
+@task("auth.reset_password")
+def deliver_password_reset(db: Session, user_id: str) -> None:
+    user = _active_user(db, user_id)
+    if user is None:
+        return
+    link = _link("/reset-password", _issue_token(db, user, RESET_PASSWORD))
+    db.commit()
+    _deliver(
+        user.email,
+        "Reset your Scolia password",
+        f"Open this link to choose a new password:\n\n{link}\n\n"
+        "It works for 1 hour. If you didn't ask for this, ignore this email; "
+        "your password hasn't changed.",
+    )

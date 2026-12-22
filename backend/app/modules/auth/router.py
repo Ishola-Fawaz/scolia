@@ -1,11 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Request, Response, status
+from fastapi import APIRouter, Request, Response, status
 from fastapi.params import Cookie
 
 from app.core.client_ip import client_ip
 from app.core.config import get_settings
-from app.core.exceptions import error_response
+from app.core.exceptions import AppError
 from app.core.rate_limit import limit
 from app.modules.auth import service
 from app.modules.auth.dependencies import SESSION_COOKIE, CurrentSession, Db
@@ -63,20 +63,18 @@ def _set_cookie(response: Response, token: str) -> None:
 
 
 @router.post("/register", status_code=status.HTTP_202_ACCEPTED)
-def register(data: RegisterIn, request: Request, db: Db, background: BackgroundTasks) -> Message:
+def register(data: RegisterIn, request: Request, db: Db) -> Message:
     limit(f"register:{_ip(request)}", 10, HOUR)
     limit(f"email:{data.email}", 5, HOUR)
-    service.register(db, data, background)
+    service.register(db, data)
     return CHECK_EMAIL
 
 
 @router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED)
-def resend_verification(
-    data: EmailIn, request: Request, db: Db, background: BackgroundTasks
-) -> Message:
+def resend_verification(data: EmailIn, request: Request, db: Db) -> Message:
     limit(f"resend:{_ip(request)}", 10, HOUR)
     limit(f"email:{data.email}", 5, HOUR)
-    service.resend_verification(db, data.email, background)
+    service.resend_verification(db, data.email)
     return CHECK_EMAIL
 
 
@@ -97,22 +95,18 @@ def login(
     request: Request,
     response: Response,
     db: Db,
-    background: BackgroundTasks,
     old: OldCookie = None,
 ):
     limit(f"login:{_ip(request)}", 30, 15 * 60)
     limit(f"login:{data.email}", 10, 15 * 60)
     user = service.authenticate(db, data.email, data.password)
     if user.email_verified_at is None:
-        # Returned, not raised: FastAPI drops background tasks when an error is raised.
-        service.send_verification(db, user, background)
-        unverified = error_response(
+        service.send_verification(db, user)  # queued and committed, so it survives the error
+        raise AppError(
             403,
             "email_not_verified",
             "Confirm your email address first. We've sent you a new link.",
         )
-        unverified.background = background
-        return unverified
     token, session = service.start_session(db, user, old)
     _set_cookie(response, token)
     return session_out(session)
@@ -130,12 +124,10 @@ def get_session(session: CurrentSession) -> SessionOut:
 
 
 @router.post("/password-reset", status_code=status.HTTP_202_ACCEPTED)
-def request_password_reset(
-    data: EmailIn, request: Request, db: Db, background: BackgroundTasks
-) -> Message:
+def request_password_reset(data: EmailIn, request: Request, db: Db) -> Message:
     limit(f"reset:{_ip(request)}", 10, HOUR)
     limit(f"email:{data.email}", 5, HOUR)
-    service.request_password_reset(db, data.email, background)
+    service.request_password_reset(db, data.email)
     return CHECK_EMAIL
 
 

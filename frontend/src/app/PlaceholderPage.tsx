@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-type Page =
-  | "library"
-  | "notifications";
+type Page = "library";
 
 export function PlaceholderPage({ page }: { page: Page }) {
   const { t } = useTranslation();

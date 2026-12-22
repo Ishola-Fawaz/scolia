@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppError
 from app.modules.follows.models import Block, Follow
+from app.modules.notifications.service import forget_between, notify
 from app.modules.users.models import User
 
 
@@ -41,9 +42,11 @@ def follow(db: Session, user: User, target: User) -> None:
         raise AppError(422, "cannot_follow_self", "You can't follow yourself.")
     if blocked_either_way(db, user.id, target.id):
         raise AppError(403, "not_allowed", "You can't follow this account.")
-    db.execute(
+    added = db.execute(
         insert(Follow).values(follower_id=user.id, followee_id=target.id).on_conflict_do_nothing()
-    )
+    ).rowcount
+    if added:
+        notify(db, recipient_id=target.id, actor_id=user.id, kind="follow")
     db.commit()
 
 
@@ -67,6 +70,7 @@ def block(db: Session, user: User, target: User) -> None:
             )
         )
     )
+    forget_between(db, user.id, target.id)
     db.commit()
 
 

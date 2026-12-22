@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { useScrollToHash } from "../../components/layout/useScrollToHash";
 import { Avatar } from "../../components/ui/Avatar";
 import { FormError } from "../../components/ui/form";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
@@ -28,6 +29,7 @@ export function PostPage() {
     queryFn: () => api<Comment[]>(`/posts/${postId}/comments`),
     enabled: post.isSuccess,
   });
+  useScrollToHash(comments.isSuccess);
 
   if (post.isPending) return <PostSkeleton />;
   if (post.isError) {
@@ -130,7 +132,7 @@ function CommentItem({ comment, canReply, postId }: { comment: Comment; canReply
       : [{ label: t("post.report"), onSelect: () => setDialog("report") }];
 
   return (
-    <div className="flex gap-3 px-4 py-3">
+    <div id={`comment-${comment.id}`} tabIndex={-1} className="flex gap-3 px-4 py-3 outline-none">
       <Avatar name={name} size="sm" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">

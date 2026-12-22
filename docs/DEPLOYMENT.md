@@ -85,6 +85,7 @@ Every push to `main` deploys automatically once GitHub Actions passes (`autoDepl
 | `ENVIRONMENT` | `staging` | Turns on secure cookies and HSTS, and keeps staging out of search engines. Staging refuses to start without email settings. |
 | `DATABASE_URL` | from Neon | The database. Connection strings that start with `postgres://` or `postgresql://` are accepted as they are. |
 | `RUN_MIGRATIONS` | `true` | Run `alembic upgrade head` when the container starts. Render's free plan has no pre-deploy step. |
+| `WORKER` | `thread` | Run background jobs, such as sending email, inside the service. Free services can't have a separate worker ([ADR 2](adr/0002-background-jobs.md)). |
 | `TRUSTED_PROXIES` | `3` | Proxies in front of the API that add to `X-Forwarded-For`. Check with `/api/v1/health/client`. |
 | `EMAIL_BACKEND` | `smtp` | `console` writes emails to the log, and is only allowed in development and tests. |
 | `SMTP_HOST` | `smtp.resend.com` | The provider's SMTP server. |
@@ -98,7 +99,7 @@ Every push to `main` deploys automatically once GitHub Actions passes (`autoDepl
 
 ## What to expect on the free plans
 
-- **Render** puts the service to sleep after 15 minutes without visitors. The next visit wakes it, which takes about a minute.
+- **Render** puts the service to sleep after 15 minutes without visitors. The next visit wakes it, which takes about a minute. Background jobs run only while it's awake: emails go out at once, because the request that queues them wakes the service, but a retry that falls due while it sleeps waits for the next visit.
 - **Neon** suspends the database after a few minutes idle, and wakes it on the next query. If the database can't be reached, the API answers "Try again in a moment" (HTTP 503) instead of failing silently.
 - Staging data is test data. Don't invite people to put anything private on staging.
 
@@ -107,7 +108,7 @@ Every push to `main` deploys automatically once GitHub Actions passes (`autoDepl
 | Problem | Likely cause |
 | --- | --- |
 | The deploy fails with "staging needs real email" | One of `EMAIL_BACKEND`, `SMTP_HOST` or `EMAIL_FROM` is missing. |
-| Confirmation emails don't arrive | The port is blocked (use 2587 on Render's free plan), the API key is wrong, or the sender's domain isn't verified. The service log says "email failed" with the error type. |
+| Confirmation emails don't arrive | The port is blocked (use 2587 on Render's free plan), the API key is wrong, or the sender's domain isn't verified. The service log says "email failed" with the error type. From your computer, with `DATABASE_URL` set as in step 4, `python -m app.cli jobs` lists failed email jobs, and `python -m app.cli retry-failed-jobs` sends them again once the problem is fixed. |
 | Sign-in seems to work, but the next page shows you signed out | The site was opened over `http://`. Staging cookies need HTTPS: use the `https://` address. |
 | Everyone gets "Too many attempts" | `TRUSTED_PROXIES` is too low. See step 4. |
 | The first page takes about a minute | The free service was asleep. |
