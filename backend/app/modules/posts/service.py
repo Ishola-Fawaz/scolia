@@ -11,6 +11,8 @@ from app.core import pagination
 from app.core.exceptions import AppError
 from app.core.markdown import render
 from app.modules.bookmarks.models import Bookmark
+from app.modules.communities.service import for_posting
+from app.modules.communities.service import ref as community_ref
 from app.modules.follows.models import Follow
 from app.modules.follows.service import blocked_either_way, hidden_ids
 from app.modules.posts.models import Comment, Post
@@ -66,6 +68,7 @@ def to_out(db: Session, posts: list[Post], viewer: User | None) -> list[PostOut]
             PostOut(
                 id=post.id,
                 author=author_out(post.author),
+                community=community_ref(post.community),
                 status=post.status,
                 body=post.body if shown else "",
                 body_html=post.body_html if shown else "",
@@ -83,7 +86,7 @@ def to_out(db: Session, posts: list[Post], viewer: User | None) -> list[PostOut]
     return out
 
 
-def _page(db: Session, query: Select, cursor: str | None, viewer: User | None) -> PostPage:
+def page(db: Session, query: Select, cursor: str | None, viewer: User | None) -> PostPage:
     """Newest first, continuing after the cursor's post."""
     if cursor:
         when, last_id = pagination.decode(cursor)
@@ -102,7 +105,7 @@ def _page(db: Session, query: Select, cursor: str | None, viewer: User | None) -
 
 
 def latest(db: Session, viewer: User | None, cursor: str | None) -> PostPage:
-    return _page(db, visible_posts(viewer), cursor, viewer)
+    return page(db, visible_posts(viewer), cursor, viewer)
 
 
 def following(db: Session, viewer: User, cursor: str | None) -> PostPage:
@@ -110,11 +113,11 @@ def following(db: Session, viewer: User, cursor: str | None) -> PostPage:
     query = visible_posts(viewer).where(
         or_(Post.author_id.in_(followed), Post.author_id == viewer.id)
     )
-    return _page(db, query, cursor, viewer)
+    return page(db, query, cursor, viewer)
 
 
 def by_author(db: Session, author: User, viewer: User | None, cursor: str | None) -> PostPage:
-    return _page(db, visible_posts(viewer).where(Post.author_id == author.id), cursor, viewer)
+    return page(db, visible_posts(viewer).where(Post.author_id == author.id), cursor, viewer)
 
 
 def for_you(db: Session, viewer: User | None, cursor: str | None) -> PostPage:
@@ -167,7 +170,7 @@ def bookmarked(db: Session, viewer: User, cursor: str | None) -> PostPage:
     query = visible_posts(viewer).join(
         Bookmark, and_(Bookmark.post_id == Post.id, Bookmark.user_id == viewer.id)
     )
-    return _page(db, query, cursor, viewer)
+    return page(db, query, cursor, viewer)
 
 
 def get_post(db: Session, post_id: uuid.UUID, viewer: User | None) -> Post:
@@ -189,8 +192,14 @@ def _own_published(db: Session, post_id: uuid.UUID, user: User) -> Post:
     return post
 
 
-def create_post(db: Session, user: User, body: str) -> Post:
-    post = Post(author_id=user.id, body=body, body_html=render(body))
+def create_post(db: Session, user: User, body: str, community: str | None = None) -> Post:
+    joined = for_posting(db, user, community)
+    post = Post(
+        author_id=user.id,
+        community_id=joined.id if joined else None,
+        body=body,
+        body_html=render(body),
+    )
     db.add(post)
     db.commit()
     db.refresh(post)

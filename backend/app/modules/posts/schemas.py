@@ -4,6 +4,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints
 
+from app.modules.communities.schemas import CommunityRef
+
 POST_MAX = 2000
 COMMENT_MAX = 2000
 
@@ -17,6 +19,7 @@ CommentBody = Annotated[
 
 class PostIn(BaseModel):
     body: PostBody
+    community: str | None = None  # slug; only when creating
 
 
 class CommentIn(BaseModel):
@@ -42,6 +45,7 @@ class PostViewer(BaseModel):
 class PostOut(BaseModel):
     id: uuid.UUID
     author: AuthorOut
+    community: CommunityRef | None = None
     status: str
     body: str  # empty unless published
     body_html: str

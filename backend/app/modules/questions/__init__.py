@@ -1,1 +1,1 @@
-"""Academic questions and votes. Planned: docs/ARCHITECTURE.md 8.5."""
+"""Academic questions, answers, votes and accepted answers (docs/ARCHITECTURE.md 8.5)."""

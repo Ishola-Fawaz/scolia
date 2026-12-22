@@ -45,12 +45,19 @@ def database() -> str:
     return url
 
 
-@pytest.fixture
-def db_tables(database: str):
-    yield
+def _truncate() -> None:
     tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name not in KEEP)
     with get_engine().begin() as connection:
         connection.execute(text(f"TRUNCATE {tables} CASCADE"))
+
+
+@pytest.fixture
+def db_tables(database: str):
+    # Before as well as after: migrations seed rows (like starter communities) that tests
+    # shouldn't see.
+    _truncate()
+    yield
+    _truncate()
 
 
 @pytest.fixture(autouse=True)

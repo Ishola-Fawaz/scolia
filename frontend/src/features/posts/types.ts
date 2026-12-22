@@ -1,8 +1,11 @@
 export type Author = { username: string; display_name: string | null };
 
+export type CommunityRef = { slug: string; name: string; symbol: string };
+
 export type Post = {
   id: string;
   author: Author;
+  community: CommunityRef | null;
   status: "published" | "removed" | "deleted";
   body: string;
   body_html: string;

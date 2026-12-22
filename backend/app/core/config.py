@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     terms_version: str = "2026-12-draft"
     privacy_version: str = "2026-12-draft"
 
+    # Reputation needed for privileges (docs/ARCHITECTURE.md 8.5). Moderators skip these.
+    downvote_reputation: int = 15
+    create_community_reputation: int = 50
+
     @property
     def show_docs(self) -> bool:
         return self.environment != "production"

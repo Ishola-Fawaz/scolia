@@ -5,28 +5,40 @@ import { Avatar } from "../../components/ui/Avatar";
 import { FormError } from "../../components/ui/form";
 import { api } from "../../lib/api";
 import type { Session } from "../auth/session";
-import { MAX_LENGTH, type Post } from "./types";
+import { MAX_LENGTH, type CommunityRef, type Post } from "./types";
 
 const DRAFT_KEY = "scolia-draft";
 
 /** Writes a post. The draft is kept in this browser until it's posted. */
-export function Composer({ session, onPosted, autoFocus = false }: { session: Session; onPosted?: (post: Post) => void; autoFocus?: boolean }) {
+export function Composer({
+  session,
+  onPosted,
+  autoFocus = false,
+  community,
+}: {
+  session: Session;
+  onPosted?: (post: Post) => void;
+  autoFocus?: boolean;
+  community?: CommunityRef;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [body, setBody] = useState(() => localStorage.getItem(DRAFT_KEY) ?? "");
+  const draftKey = community ? `${DRAFT_KEY}:${community.slug}` : DRAFT_KEY;
+  const [body, setBody] = useState(() => localStorage.getItem(draftKey) ?? "");
   const profile = session.profile!;
   const over = body.length > MAX_LENGTH;
 
   useEffect(() => {
-    if (body) localStorage.setItem(DRAFT_KEY, body);
-    else localStorage.removeItem(DRAFT_KEY);
-  }, [body]);
+    if (body) localStorage.setItem(draftKey, body);
+    else localStorage.removeItem(draftKey);
+  }, [body, draftKey]);
 
   const create = useMutation({
-    mutationFn: () => api<Post>("/posts", { method: "POST", body: { body } }),
+    mutationFn: () => api<Post>("/posts", { method: "POST", body: { body, community: community?.slug ?? null } }),
     onSuccess: (post) => {
       setBody("");
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
+      if (community) void queryClient.invalidateQueries({ queryKey: ["community-posts", community.slug] });
       void queryClient.invalidateQueries({ queryKey: ["profile-posts", profile.username] });
       onPosted?.(post);
     },
@@ -45,7 +57,7 @@ export function Composer({ session, onPosted, autoFocus = false }: { session: Se
         <FormError error={create.error} />
         <textarea
           aria-label={t("composer.label")}
-          placeholder={t("composer.placeholder")}
+          placeholder={community ? t("composer.placeholderIn", { name: community.name }) : t("composer.placeholder")}
           value={body}
           autoFocus={autoFocus}
           onChange={(event) => setBody(event.target.value)}

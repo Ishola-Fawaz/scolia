@@ -8,8 +8,8 @@ Note = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length
 
 
 class ReportIn(BaseModel):
-    target_type: Literal["post", "comment", "user"]
-    target_id: uuid.UUID | None = None  # posts and comments
+    target_type: Literal["post", "comment", "question", "answer", "user"]
+    target_id: uuid.UUID | None = None  # everything except users
     username: str | None = None  # users
     reason: Literal["spam", "harassment", "off_topic", "misinformation", "other"]
     details: Note = None
@@ -28,6 +28,7 @@ class ReportOut(BaseModel):
     target_excerpt: str | None
     target_status: str
     post_id: uuid.UUID | None
+    question_id: uuid.UUID | None = None
     open_reports_on_target: int
 
 

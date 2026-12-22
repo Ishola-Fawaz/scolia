@@ -7,6 +7,7 @@ from app.modules.follows.models import Follow
 from app.modules.follows.service import has_blocked, is_following
 from app.modules.profiles.models import Interest, Profile
 from app.modules.profiles.schemas import ProfileIn
+from app.modules.reputation.service import total as reputation_total
 from app.modules.users.models import User
 
 USERNAME_TAKEN = AppError(
@@ -73,5 +74,6 @@ def stats(db: Session, profile: Profile, viewer: User | None) -> dict:
     return {
         "follower_count": count(Follow.followee_id),
         "following_count": count(Follow.follower_id),
+        "reputation": reputation_total(db, profile.user_id),
         "viewer": viewer_state,
     }

@@ -49,7 +49,7 @@ def feed(
 @router.post("/posts", status_code=status.HTTP_201_CREATED)
 def create_post(data: PostIn, user: Member, db: Db) -> PostOut:
     limit(f"post:{user.id}", 30, HOUR)
-    return service.to_out(db, [service.create_post(db, user, data.body)], user)[0]
+    return service.to_out(db, [service.create_post(db, user, data.body, data.community)], user)[0]
 
 
 @router.get("/posts/{post_id}")

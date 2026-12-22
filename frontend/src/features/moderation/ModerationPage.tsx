@@ -20,6 +20,7 @@ type Report = {
   target_excerpt: string | null;
   target_status: string;
   post_id: string | null;
+  question_id: string | null;
   open_reports_on_target: number;
 };
 type Action = "remove" | "suspend" | "dismiss";
@@ -86,6 +87,11 @@ function ReportRow({ report }: { report: Report }) {
       )}
       {report.target_excerpt && <blockquote className="text-body rounded-md bg-surface-sunken px-3 py-2 whitespace-pre-line">{report.target_excerpt}</blockquote>}
       {report.details && <p className="text-body text-ink-muted">“{report.details}”</p>}
+      {report.question_id && (
+        <Link className="text-meta underline" to={`/q/${report.question_id}`}>
+          {t("moderation.view")}
+        </Link>
+      )}
       {report.post_id && (
         <Link className="text-meta underline" to={`/p/${report.post_id}`}>
           {t("moderation.view")}

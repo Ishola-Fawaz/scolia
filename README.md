@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** early development. Working now: accounts and profiles; posts with Markdown; threaded replies; Insightful reactions; bookmarks; following and blocking; a feed with For you, Following and Latest; and reporting with a moderators' review queue. Communities, questions and the other features below are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
+**Status:** early development. Working now: accounts and profiles; posts with Markdown; threaded replies; Insightful reactions; bookmarks; following and blocking; a feed with For you, Following and Latest; communities you can join and post in; questions and answers with votes and accepted answers; reputation; and reporting with a moderators' review queue. Search, the resource library and notifications are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
 
 ## Why Scolia
 
@@ -24,8 +24,8 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 1. Foundation | API and app skeletons, CI, documentation | Done |
 | 2. Accounts | Registration, email verification, sign-in, profiles, interests | Done |
 | 3. Social core | Posts, comments, reactions, follows, feed, reporting | Done |
-| 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Next |
-| 5. Search | People, posts, questions and communities | Planned |
+| 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Done |
+| 5. Search | People, posts, questions and communities | Next |
 | Later | Resource library, notifications, appeals, public launch | Planned |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
@@ -133,9 +133,22 @@ No email is sent yet. Confirmation and password-reset links appear in the API's 
 
 If another project uses port 8000, start the API with `--port 8010` and put `API_URL=http://127.0.0.1:8010` in `frontend/.env`.
 
+### Reputation
+
+Reputation follows [blueprint section 8.5](docs/ARCHITECTURE.md). Every change is stored as an event, and each member's total always equals the sum of their events.
+
+| Event | Points |
+| --- | --- |
+| Your answer is accepted | +15 (not for accepting your own answer) |
+| Your answer is voted up | +5 |
+| Your question is voted up | +2 |
+| Your question or answer is voted down | −1 |
+
+Withdrawing a vote, deleting an answer or a moderator removing content reverses the points it earned. Voting down needs 15 reputation and starting a community needs 50. Moderators are exempt from both limits. The thresholds are settings (`DOWNVOTE_REPUTATION`, `CREATE_COMMUNITY_REPUTATION`). Ten starter communities are created by the migrations, so a new install has somewhere to post.
+
 ### Moderators
 
-Reports go to a review queue at `/moderation`. To make someone a moderator, run this in `backend/`:
+Reports about posts, replies, questions, answers and accounts go to a review queue at `/moderation`. To make someone a moderator, run this in `backend/`:
 
 ```bash
 python -m app.cli set-role their_username moderator

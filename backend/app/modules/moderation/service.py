@@ -11,6 +11,9 @@ from app.modules.moderation.models import ModerationAction, Report
 from app.modules.moderation.schemas import ReportIn, ReportOut, ResolveIn
 from app.modules.posts.models import Comment, Post
 from app.modules.profiles.models import Profile
+from app.modules.questions.models import Answer, Question
+from app.modules.questions.service import withdraw_answer
+from app.modules.reputation import service as reputation
 from app.modules.users.models import AuthSession, User
 
 TARGET_GONE = AppError(404, "not_found", "That content doesn't exist or was already removed.")
@@ -20,12 +23,21 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _target(db: Session, target_type: str, target_id: uuid.UUID) -> Post | Comment | User | None:
-    model = {"post": Post, "comment": Comment, "user": User}[target_type]
+Content = Post | Comment | Question | Answer
+
+
+def _target(db: Session, target_type: str, target_id: uuid.UUID) -> Content | User | None:
+    model = {
+        "post": Post,
+        "comment": Comment,
+        "question": Question,
+        "answer": Answer,
+        "user": User,
+    }[target_type]
     return db.get(model, target_id)
 
 
-def _author_id(target: Post | Comment | User) -> uuid.UUID:
+def _author_id(target: Content | User) -> uuid.UUID:
     return target.id if isinstance(target, User) else target.author_id
 
 
@@ -84,7 +96,7 @@ def queue(db: Session) -> list[ReportOut]:
     for r in reports:
         target = _target(db, r.target_type, r.target_id)
         reporter = db.get(User, r.reporter_id)
-        author = excerpt = post_id = None
+        author = excerpt = post_id = question_id = None
         state = "missing"
         if isinstance(target, User):
             author = target.profile.username if target.profile else None
@@ -93,8 +105,13 @@ def queue(db: Session) -> list[ReportOut]:
         elif target is not None:
             author = target.author.profile.username
             excerpt = target.body[:280]
+            if isinstance(target, Question):
+                excerpt = f"{target.title}\n\n{excerpt}"
             state = target.status
-            post_id = target.id if isinstance(target, Post) else target.post_id
+            if isinstance(target, Post | Comment):
+                post_id = target.id if isinstance(target, Post) else target.post_id
+            else:
+                question_id = target.id if isinstance(target, Question) else target.question_id
         out.append(
             ReportOut(
                 id=r.id,
@@ -108,6 +125,7 @@ def queue(db: Session) -> list[ReportOut]:
                 target_excerpt=excerpt,
                 target_status=state,
                 post_id=post_id,
+                question_id=question_id,
                 open_reports_on_target=counts.get(r.target_id, 1),
             )
         )
@@ -120,11 +138,18 @@ def resolve(db: Session, moderator: User, report_id: uuid.UUID, data: ResolveIn)
         raise AppError(404, "not_found", "This report was already handled.")
     target = _target(db, report.target_type, report.target_id)
     if data.action == "remove":
-        if not isinstance(target, Post | Comment):
-            raise AppError(422, "wrong_action", "Only posts and replies can be removed.")
+        if not isinstance(target, Content):
+            raise AppError(
+                422, "wrong_action", "Only content can be removed; accounts are suspended."
+            )
         if target.status == "published":
             target.status = "removed"
-            if isinstance(target, Comment):
+            # Removal reverses the reputation the content earned (docs/ARCHITECTURE.md 8.5).
+            if isinstance(target, Question):
+                reputation.revoke(db, "question", target.id)
+            elif isinstance(target, Answer):
+                withdraw_answer(db, target)
+            elif isinstance(target, Comment):
                 db.execute(
                     update(Post)
                     .where(Post.id == target.post_id)

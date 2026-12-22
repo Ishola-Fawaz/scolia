@@ -52,3 +52,53 @@ def make_moderator(username: str) -> None:
     with Session(get_engine()) as db:
         db.scalar(select(Profile).where(Profile.username == username)).user.role = "moderator"
         db.commit()
+
+
+def reputation_of(username: str) -> tuple[int, int]:
+    """The stored total and the sum of events: they must always agree."""
+    from sqlalchemy import func, select
+    from sqlalchemy.orm import Session
+
+    from app.core.database import get_engine
+    from app.modules.profiles.models import Profile
+    from app.modules.reputation.models import ReputationEvent, UserReputation
+
+    with Session(get_engine()) as db:
+        user_id = db.scalar(select(Profile.user_id).where(Profile.username == username))
+        stored = db.scalar(select(UserReputation.total).where(UserReputation.user_id == user_id))
+        summed = db.scalar(
+            select(func.coalesce(func.sum(ReputationEvent.points), 0)).where(
+                ReputationEvent.user_id == user_id
+            )
+        )
+        return stored or 0, summed
+
+
+def give_reputation(username: str, points: int) -> None:
+    """Grant points through a real event, so totals and events stay consistent."""
+    import uuid
+
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
+    from app.core.database import get_engine
+    from app.modules.profiles.models import Profile
+    from app.modules.reputation.models import ReputationEvent, UserReputation
+
+    with Session(get_engine()) as db:
+        user_id = db.scalar(select(Profile.user_id).where(Profile.username == username))
+        db.add(
+            ReputationEvent(
+                user_id=user_id,
+                kind="test_grant",
+                points=points,
+                source_type="test",
+                source_id=uuid.uuid4(),
+            )
+        )
+        row = db.get(UserReputation, user_id)
+        if row is None:
+            db.add(UserReputation(user_id=user_id, total=points))
+        else:
+            row.total += points
+        db.commit()

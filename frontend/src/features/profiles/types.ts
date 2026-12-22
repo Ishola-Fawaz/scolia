@@ -12,5 +12,6 @@ export type Profile = {
 export type ProfileDetail = Profile & {
   follower_count: number;
   following_count: number;
+  reputation: number;
   viewer: { following: boolean; blocked: boolean } | null;
 };

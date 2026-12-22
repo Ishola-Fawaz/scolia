@@ -126,6 +126,14 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
               </time>
             </Link>
             {current.edited_at && <span>· {t("post.edited")}</span>}
+            {current.community && (
+              <>
+                <span aria-hidden>·</span>
+                <Link className="sc-post-community hover:underline" to={`/c/${current.community.slug}`}>
+                  {current.community.name}
+                </Link>
+              </>
+            )}
           </div>
           <Menu label={t("post.more")} items={items} />
         </div>

@@ -81,4 +81,5 @@ class ProfileOut(BaseModel):
 class ProfileDetailOut(ProfileOut):
     follower_count: int
     following_count: int
+    reputation: int = 0
     viewer: ProfileViewer | None  # None when signed out or viewing yourself

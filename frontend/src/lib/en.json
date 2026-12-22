@@ -13,7 +13,8 @@
     "compose": "New post",
     "post": "Post",
     "bookmarks": "Bookmarks",
-    "moderation": "Moderation"
+    "moderation": "Moderation",
+    "ask": "Ask a question"
   },
   "theme": {
     "label": "Theme",
@@ -23,8 +24,6 @@
   },
   "placeholder": {
     "search": "Search for posts, questions, people and communities from here.",
-    "communities": "Find and join communities built around disciplines and topics.",
-    "questions": "Ask academic questions, answer them and vote on the best answers.",
     "library": "Browse lecture notes, papers and other resources people share.",
     "notifications": "Replies, answers and follows will appear here.",
     "status": "This page isn't built yet."
@@ -119,7 +118,9 @@
     "blockTitle": "Block @{{username}}?",
     "blockBody": "You won't see each other's posts or replies, and neither of you can follow or reply to the other. They aren't told.",
     "blockConfirm": "Block",
-    "blockedNotice": "You blocked @{{username}}. Their posts are hidden."
+    "blockedNotice": "You blocked @{{username}}. Their posts are hidden.",
+    "reputation_one": "{{count}} reputation",
+    "reputation_other": "{{count}} reputation"
   },
   "common": {
     "cancel": "Cancel",
@@ -148,7 +149,8 @@
     "placeholder": "Share something you learned…",
     "markdown": "Markdown works",
     "post": "Post",
-    "posting": "Posting…"
+    "posting": "Posting…",
+    "placeholderIn": "Share something with {{name}}…"
   },
   "post": {
     "open": "Open",
@@ -201,7 +203,9 @@
     "title": {
       "post": "Report post",
       "comment": "Report reply",
-      "user": "Report account"
+      "user": "Report account",
+      "question": "Report question",
+      "answer": "Report answer"
     },
     "reason": "What's wrong?",
     "details": "Anything else moderators should know? (optional)",
@@ -225,7 +229,9 @@
     "target": {
       "post": "Post",
       "comment": "Reply",
-      "user": "Account"
+      "user": "Account",
+      "question": "Question",
+      "answer": "Answer"
     },
     "actions": {
       "remove": "Remove content",
@@ -237,5 +243,108 @@
       "suspend": "Suspend this account?"
     },
     "confirmBody": "The author won't be told yet: notifications and appeals come in a later release."
+  },
+  "communities": {
+    "title": "Communities",
+    "intro": "Groups built around disciplines and topics. Anyone can join.",
+    "search": "Search communities",
+    "tabs": {
+      "all": "All",
+      "mine": "Joined"
+    },
+    "label": "Community lists",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "join": "Join",
+    "joined": "Joined",
+    "leave": "Leave",
+    "joinToPost": "Join this community to post and ask here.",
+    "signInToJoin": "Sign in to join",
+    "moderator": "Moderator",
+    "empty": {
+      "all": "No communities match.",
+      "mine": "You haven't joined any communities yet."
+    },
+    "start": "Start a community",
+    "startTitle": "Start a community",
+    "startHint": "You need 50 reputation to start one. Earn it by answering questions well.",
+    "slug": "Address",
+    "slugHint": "Lowercase letters, numbers and hyphens, like organic-chemistry.",
+    "name": "Name",
+    "description": "What is it for? (optional)",
+    "create": "Create",
+    "missingTitle": "Community not found",
+    "missingBody": "Check the address, or browse all communities.",
+    "tabsLabel": "Community content",
+    "posts": "Posts",
+    "questions": "Questions",
+    "noPosts": "No posts here yet.",
+    "ask": "Ask here"
+  },
+  "questions": {
+    "title": "Questions",
+    "intro": "Ask academic questions, answer them and vote on the best answers.",
+    "label": "Question lists",
+    "tabs": {
+      "newest": "Newest",
+      "unanswered": "Unanswered",
+      "top": "Top"
+    },
+    "empty": {
+      "newest": "No questions yet. Ask the first one.",
+      "unanswered": "Every question has an answer.",
+      "top": "No questions yet."
+    },
+    "ask": "Ask a question",
+    "answers_one": "{{count}} answer",
+    "answers_other": "{{count}} answers",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "accepted": "Accepted",
+    "hasAccepted": "Has an accepted answer",
+    "more": "Show more",
+    "form": {
+      "title": "Title",
+      "titleHint": "Be specific, as if asking a person: 10–200 characters.",
+      "body": "Details",
+      "bodyHint": "What have you tried? Markdown works.",
+      "community": "Community (optional)",
+      "none": "No community",
+      "submit": "Post question",
+      "posting": "Posting…",
+      "joinHint": "Only communities you've joined are listed."
+    },
+    "vote": {
+      "up": "Vote up",
+      "down": "Vote down",
+      "score": "Score {{count}}"
+    },
+    "accept": "Accept this answer",
+    "unaccept": "Undo accept",
+    "answerTitle_one": "{{count}} answer",
+    "answerTitle_other": "{{count}} answers",
+    "yourAnswer": "Your answer",
+    "answerLabel": "Write an answer",
+    "answerPlaceholder": "Explain your reasoning. Markdown works.",
+    "postAnswer": "Post answer",
+    "posting": "Posting…",
+    "signInToAnswer": "Join Scolia to answer, vote and ask.",
+    "noAnswers": "No answers yet.",
+    "removedAnswer": "This answer was removed for breaking community rules.",
+    "hiddenAnswer": "This answer is hidden.",
+    "removed": "This question was removed for breaking community rules.",
+    "missingTitle": "Question not found",
+    "missingBody": "It may have been deleted, or the link may be wrong.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "report": "Report",
+    "save": "Save",
+    "deleteQuestion": "Delete this question?",
+    "deleteQuestionBody": "It will be removed for everyone. This can't be undone.",
+    "deleteAnswer": "Delete this answer?",
+    "deleteAnswerBody": "Any votes and acceptance it earned are reversed. This can't be undone.",
+    "answeredBy": "Answer by {{name}}",
+    "more_options": "More options",
+    "edited": "edited"
   }
 }

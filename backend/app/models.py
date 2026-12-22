@@ -1,14 +1,25 @@
 """Imports every model, so SQLAlchemy relationships and Alembic see all tables."""
 
 from app.modules.bookmarks.models import Bookmark
+from app.modules.communities.models import Community, CommunityMember
 from app.modules.follows.models import Block, Follow
 from app.modules.moderation.models import ModerationAction, Report
 from app.modules.posts.models import Comment, Post
 from app.modules.profiles.models import Interest, Profile, profile_interests
+from app.modules.questions.models import Answer, AnswerVote, Question, QuestionVote
 from app.modules.reactions.models import Reaction
+from app.modules.reputation.models import ReputationEvent, UserReputation
 from app.modules.users.models import AccountToken, AuthSession, PolicyAcceptance, User
 
 __all__ = [
+    "Answer",
+    "AnswerVote",
+    "Community",
+    "CommunityMember",
+    "Question",
+    "QuestionVote",
+    "ReputationEvent",
+    "UserReputation",
     "AccountToken",
     "AuthSession",
     "Block",

@@ -22,7 +22,7 @@ export function AppShell() {
       </a>
       <Rail />
       <div className="w-full max-w-(--feed-width) min-w-0 border-line sm:border-x">
-        <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
           <Link to="/" className="sm:hidden">
             <Logo mark />
           </Link>

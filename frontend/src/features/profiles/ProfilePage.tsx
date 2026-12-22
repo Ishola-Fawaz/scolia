@@ -139,6 +139,7 @@ export function ProfilePage() {
       </div>
       <p className="text-meta text-ink-muted">
         {t("profile.followers", { count: p.follower_count })} · {t("profile.followingCount", { count: p.following_count })} ·{" "}
+        {t("profile.reputation", { count: p.reputation })} ·{" "}
         {t("profile.joined", { date: joined })}
       </p>
       </article>

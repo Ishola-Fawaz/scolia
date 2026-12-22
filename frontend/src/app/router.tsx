@@ -12,6 +12,11 @@ import { BookmarksPage } from "../features/posts/BookmarksPage";
 import { ComposePage } from "../features/posts/ComposePage";
 import { HomePage } from "../features/posts/HomePage";
 import { PostPage } from "../features/posts/PostPage";
+import { CommunitiesPage } from "../features/communities/CommunitiesPage";
+import { CommunityPage } from "../features/communities/CommunityPage";
+import { AskPage } from "../features/questions/AskPage";
+import { QuestionPage } from "../features/questions/QuestionPage";
+import { QuestionsPage } from "../features/questions/QuestionsPage";
 import { PlaceholderPage } from "./PlaceholderPage";
 
 // Swap each placeholder for its page in src/features/ as the feature is built.
@@ -21,8 +26,11 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: "search", element: <PlaceholderPage page="search" /> },
-      { path: "communities", element: <PlaceholderPage page="communities" /> },
-      { path: "questions", element: <PlaceholderPage page="questions" /> },
+      { path: "communities", element: <CommunitiesPage /> },
+      { path: "c/:slug", element: <CommunityPage /> },
+      { path: "questions", element: <QuestionsPage /> },
+      { path: "questions/ask", element: <AskPage /> },
+      { path: "q/:questionId", element: <QuestionPage /> },
       { path: "library", element: <PlaceholderPage page="library" /> },
       { path: "notifications", element: <PlaceholderPage page="notifications" /> },
       { path: "compose", element: <ComposePage /> },

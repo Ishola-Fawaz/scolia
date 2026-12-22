@@ -20,6 +20,9 @@ class Post(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    community_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("communities.id", ondelete="SET NULL"), index=True
+    )
     body: Mapped[str] = mapped_column(Text)  # Markdown, as written
     body_html: Mapped[str] = mapped_column(Text)  # rendered and sanitised
     status: Mapped[str] = mapped_column(String(16), default="published", server_default="published")
@@ -29,6 +32,7 @@ class Post(Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     author = relationship("User", lazy="joined")
+    community = relationship("Community", lazy="joined")
 
 
 class Comment(Base):

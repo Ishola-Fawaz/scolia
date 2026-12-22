@@ -10,6 +10,7 @@ function makePost(id: string, over: Partial<Post> = {}): Post {
   return {
     id,
     author: { username: "bea", display_name: "Bea" },
+    community: null,
     status: "published",
     body: "Why is the sky blue?",
     body_html: "<p>Why is the sky blue?</p>",

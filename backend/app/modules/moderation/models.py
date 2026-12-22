@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
-TARGET_TYPES = ("post", "comment", "user")
+TARGET_TYPES = ("post", "comment", "question", "answer", "user")
 REASONS = ("spam", "harassment", "off_topic", "misinformation", "other")
 
 
