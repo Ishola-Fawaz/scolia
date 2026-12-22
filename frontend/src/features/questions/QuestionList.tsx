@@ -48,7 +48,7 @@ export function QuestionList({ queryKey, path, empty }: { queryKey: unknown[]; p
   );
 }
 
-function QuestionRow({ question: q }: { question: Question }) {
+export function QuestionRow({ question: q }: { question: Question }) {
   const { t, i18n } = useTranslation();
   const name = q.author.display_name ?? q.author.username;
   return (

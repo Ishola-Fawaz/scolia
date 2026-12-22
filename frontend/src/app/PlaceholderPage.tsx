@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 
 type Page =
-  | "search"
   | "library"
   | "notifications";
 

@@ -17,6 +17,7 @@ import { CommunityPage } from "../features/communities/CommunityPage";
 import { AskPage } from "../features/questions/AskPage";
 import { QuestionPage } from "../features/questions/QuestionPage";
 import { QuestionsPage } from "../features/questions/QuestionsPage";
+import { SearchPage } from "../features/search/SearchPage";
 import { PlaceholderPage } from "./PlaceholderPage";
 
 // Swap each placeholder for its page in src/features/ as the feature is built.
@@ -25,7 +26,7 @@ export const routes: RouteObject[] = [
     element: <AppShell />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: "search", element: <PlaceholderPage page="search" /> },
+      { path: "search", element: <SearchPage /> },
       { path: "communities", element: <CommunitiesPage /> },
       { path: "c/:slug", element: <CommunityPage /> },
       { path: "questions", element: <QuestionsPage /> },

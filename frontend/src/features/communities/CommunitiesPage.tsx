@@ -2,14 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { FormError, TextArea, TextField, fieldErrors, formValues } from "../../components/ui/form";
 import { Modal } from "../../components/ui/Modal";
 import { Tabs } from "../../components/ui/Tabs";
 import { api } from "../../lib/api";
 import { useSession } from "../auth/session";
 import { PostSkeleton } from "../posts/PostList";
-import { JoinButton } from "./JoinButton";
+import { CommunityRow } from "./CommunityRow";
 import type { Community } from "./types";
 
 const TABS = ["all", "mine"] as const;
@@ -66,21 +66,7 @@ export function CommunitiesPage() {
         {list.isSuccess && list.data.length > 0 && (
           <ul className="flex flex-col">
             {list.data.map((c) => (
-              <li key={c.slug} className="flex items-center gap-3 border-b border-line py-3">
-                <span className="sc-avatar sc-avatar-community" aria-hidden>
-                  {c.symbol}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <Link className="sc-name hover:underline" to={`/c/${c.slug}`}>
-                    {c.name}
-                  </Link>
-                  <p className="text-meta truncate text-ink-muted">
-                    {t("communities.members", { count: c.member_count })}
-                    {c.description && ` · ${c.description}`}
-                  </p>
-                </div>
-                <JoinButton community={c} />
-              </li>
+              <CommunityRow key={c.slug} community={c} />
             ))}
           </ul>
         )}

@@ -1,1 +1,1 @@
-"""PostgreSQL full-text search. Planned: docs/ARCHITECTURE.md 4.1."""
+"""Search across posts, questions, people and communities (docs/ARCHITECTURE.md 8.6)."""

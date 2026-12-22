@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** early development. Working now: accounts and profiles; posts with Markdown; threaded replies; Insightful reactions; bookmarks; following and blocking; a feed with For you, Following and Latest; communities you can join and post in; questions and answers with votes and accepted answers; reputation; and reporting with a moderators' review queue. Search, the resource library and notifications are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
+**Status:** early development. Working now: accounts and profiles; posts with Markdown; threaded replies; Insightful reactions; bookmarks; following and blocking; a feed with For you, Following and Latest; communities you can join and post in; questions and answers with votes and accepted answers; reputation; search across posts, questions, people and communities; and reporting with a moderators' review queue. The resource library, notifications and appeals are planned, not built. Emails are written to the API's log for now, so Scolia can't be opened to the public yet.
 
 ## Why Scolia
 
@@ -25,8 +25,8 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 2. Accounts | Registration, email verification, sign-in, profiles, interests | Done |
 | 3. Social core | Posts, comments, reactions, follows, feed, reporting | Done |
 | 4. Communities and Q&A | Communities, questions, answers, votes, reputation | Done |
-| 5. Search | People, posts, questions and communities | Next |
-| Later | Resource library, notifications, appeals, public launch | Planned |
+| 5. Search | People, posts, questions and communities | Done |
+| Later | Resource library, notifications, appeals, public launch | Next |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
 
@@ -145,6 +145,10 @@ Reputation follows [blueprint section 8.5](docs/ARCHITECTURE.md). Every change i
 | Your question or answer is voted down | −1 |
 
 Withdrawing a vote, deleting an answer or a moderator removing content reverses the points it earned. Voting down needs 15 reputation and starting a community needs 50. Moderators are exempt from both limits. The thresholds are settings (`DOWNVOTE_REPUTATION`, `CREATE_COMMUNITY_REPUTATION`). Ten starter communities are created by the migrations, so a new install has somewhere to post.
+
+### Search
+
+Search uses PostgreSQL full-text search, with no extra service to run. Posts and questions store a `tsvector` column that PostgreSQL keeps up to date, indexed with GIN. Question titles rank above their bodies. Each word matches as a prefix, so "entro" finds "entropy", and English stemming means "increasing" finds "increase". People match on username, display name and institution, and communities on name and description. Results follow the same rules as the feeds: nothing from people you blocked or who blocked you, and nothing removed, deleted or from suspended accounts.
 
 ### Moderators
 

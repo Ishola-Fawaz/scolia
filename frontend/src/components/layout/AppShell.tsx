@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { useSession } from "../../features/auth/session";
@@ -6,11 +7,14 @@ import { Dock } from "./Dock";
 import { Logo } from "./Logo";
 import { Rail } from "./Rail";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { usePageChange } from "./usePageChange";
 
 export function AppShell() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { data: session } = useSession();
+  const main = useRef<HTMLElement>(null);
+  usePageChange(main, pathname);
   // Signed-in people pick a username before using the rest of Scolia.
   if (session && !session.profile && pathname !== "/welcome") return <Navigate to="/welcome" replace />;
   const name = session?.profile ? (session.profile.display_name ?? session.profile.username) : "";
@@ -44,7 +48,7 @@ export function AppShell() {
             <span />
           )}
         </header>
-        <main id="content" tabIndex={-1} className="pb-28 outline-none sm:pb-8">
+        <main id="content" ref={main} tabIndex={-1} className="pb-28 outline-none sm:pb-8">
           <Outlet />
         </main>
       </div>

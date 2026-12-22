@@ -15,6 +15,7 @@ from app.modules.moderation.router import router as moderation_router
 from app.modules.posts.router import router as posts_router
 from app.modules.profiles.router import router as profiles_router
 from app.modules.questions.router import router as questions_router
+from app.modules.search.router import router as search_router
 
 API_PREFIX = "/api/v1"
 
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     api.include_router(posts_router)
     api.include_router(communities_router)
     api.include_router(questions_router)
+    api.include_router(search_router)
     api.include_router(moderation_router)
     # Include each new module's router here.
     app.include_router(api)

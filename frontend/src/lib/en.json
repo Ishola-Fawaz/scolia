@@ -23,7 +23,6 @@
     "system": "System"
   },
   "placeholder": {
-    "search": "Search for posts, questions, people and communities from here.",
     "library": "Browse lecture notes, papers and other resources people share.",
     "notifications": "Replies, answers and follows will appear here.",
     "status": "This page isn't built yet."
@@ -346,5 +345,23 @@
     "answeredBy": "Answer by {{name}}",
     "more_options": "More options",
     "edited": "edited"
+  },
+  "search": {
+    "title": "Search",
+    "label": "Search Scolia",
+    "placeholder": "Posts, questions, people, communities",
+    "kinds": "Result types",
+    "tabs": {
+      "all": "All",
+      "posts": "Posts",
+      "questions": "Questions",
+      "people": "People",
+      "communities": "Communities"
+    },
+    "hint": "Search for posts, questions, people and communities. Partial words work.",
+    "empty": "Nothing matches “{{q}}”. Try fewer or different words.",
+    "count_one": "{{count}} result",
+    "count_other": "{{count}} results",
+    "seeAll": "See all {{section}}"
   }
 }

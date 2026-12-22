@@ -203,7 +203,7 @@ function ReplyForm({ postId, parentId, onDone }: { postId: string; parentId: str
       <FormError error={send.error} />
       <textarea
         className="sc-input sc-textarea"
-        aria-label={parentId ? t("comments.replyLabel") : t("comments.label")}
+        aria-label={t("comments.replyLabel")}
         placeholder={t("comments.placeholder")}
         rows={2}
         value={body}

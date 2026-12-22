@@ -112,7 +112,7 @@ test("a post page shows threaded replies and placeholders", async () => {
   openAt("/p/p1");
   expect(await screen.findByText("This reply was deleted.")).toBeInTheDocument();
   expect(screen.getByText("Rayleigh scattering")).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Replies" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Write a reply" })).toBeInTheDocument();
 });
 
 test("reporting a post sends the reason", async () => {

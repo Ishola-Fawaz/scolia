@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { mockApi, openAt, signedOut } from "../test-utils";
 
@@ -6,6 +6,7 @@ beforeEach(() => {
   mockApi((method, path) => {
     if (method === "GET" && path === "/auth/session") return signedOut;
     if (path.startsWith("/feed")) return { body: { items: [], next_cursor: null } };
+    if (path.startsWith("/questions")) return { body: { items: [], next_cursor: null } };
   });
 });
 
@@ -15,6 +16,9 @@ test("navigation opens a page and marks it as current", async () => {
   fireEvent.click(within(rail).getByRole("link", { name: "Questions" }));
   expect(await screen.findByRole("heading", { name: "Questions" })).toBeInTheDocument();
   expect(within(rail).getByRole("link", { name: "Questions" })).toHaveAttribute("aria-current", "page");
+  // The tab title follows the page, and focus moves to the new page's content.
+  await waitFor(() => expect(document.title).toBe("Questions · Scolia"));
+  expect(document.activeElement).toBe(screen.getByRole("main"));
 });
 
 test("unknown addresses show the not-found page", () => {
