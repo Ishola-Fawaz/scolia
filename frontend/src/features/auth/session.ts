@@ -14,13 +14,15 @@ export const SESSION_KEY = ["session"];
 export function useSession() {
   return useQuery({
     queryKey: SESSION_KEY,
-    queryFn: async () => {
+    // A check that useSetSession cancelled can still come back. Its answer predates the
+    // session stored since, so it mustn't touch the CSRF token (and the query ignores it).
+    queryFn: async ({ signal }) => {
       try {
         const session = await api<Session>("/auth/session");
-        setCsrfToken(session.csrf_token);
+        if (!signal.aborted) setCsrfToken(session.csrf_token);
         return session;
       } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
+        if (!signal.aborted && error instanceof ApiError && error.status === 401) {
           setCsrfToken(null);
           return null;
         }
@@ -35,6 +37,9 @@ export function useSession() {
 export function useSetSession() {
   const client = useQueryClient();
   return (session: Session | null) => {
+    // A check already on its way, such as the one sent as the page loaded, would answer from
+    // before this: a late "signed out" would undo the sign-in. Drop it first.
+    void client.cancelQueries({ queryKey: SESSION_KEY });
     setCsrfToken(session?.csrf_token ?? null);
     client.setQueryData(SESSION_KEY, session);
   };

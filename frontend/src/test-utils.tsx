@@ -5,7 +5,8 @@ import { Providers } from "./app/providers";
 import { routes } from "./app/router";
 
 type Reply = { status?: number; body?: unknown };
-export type Handler = (method: string, path: string, body: unknown) => Reply | undefined;
+/** Returns the reply, or a promise of it to hold the request until the test lets it go. */
+export type Handler = (method: string, path: string, body: unknown) => Reply | undefined | Promise<Reply | undefined>;
 
 /** Fake API: each call goes to the handler; unhandled calls fail the test. */
 export function mockApi(handler: Handler) {
@@ -17,7 +18,7 @@ export function mockApi(handler: Handler) {
       const path = url.replace("/api/v1", "");
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ method, path, body, headers: (init.headers ?? {}) as Record<string, string> });
-      const reply = handler(method, path, body);
+      const reply = await handler(method, path, body);
       if (!reply) throw new Error(`Unexpected request: ${method} ${path}`);
       const status = reply.status ?? 200;
       return new Response(status === 204 ? null : JSON.stringify(reply.body ?? {}), { status });

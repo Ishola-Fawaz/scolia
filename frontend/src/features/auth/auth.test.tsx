@@ -91,6 +91,42 @@ test("a verification link is sent once, then onboarding starts", async () => {
   expect(calls.filter((c) => c.path === "/auth/verify-email")).toHaveLength(1);
 });
 
+test("a session check that answers after the link is confirmed doesn't sign you out", async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let checks = 0;
+  let verified = 0;
+  const calls = mockApi(async (method, path) => {
+    if (path === "/auth/session") {
+      checks += 1;
+      if (checks > 1) return { body: session(false) };
+      await held; // Sent as the page loaded, before the link was confirmed.
+      return signedOut;
+    }
+    if (path === "/auth/verify-email") {
+      verified += 1; // Links work once.
+      if (verified > 1) return { status: 400, body: { error: { code: "invalid_token", message: "Used", fields: {} } } };
+      return { body: session(false) };
+    }
+    if (path === "/interests") return { body: [{ slug: "physics", name: "Physics" }] };
+    if (method === "PUT" && path === "/profiles/me") return { body: profile };
+    if (path === "/profiles/ada") return { body: detail };
+    if (path.startsWith("/feed")) return { body: noPosts };
+  });
+  const router = openAt("/verify-email?token=abc");
+  await waitFor(() => expect(router.state.location.pathname).toBe("/welcome"));
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await screen.findByLabelText("Username");
+  expect(router.state.location.pathname).toBe("/welcome");
+  expect(calls.filter((c) => c.path === "/auth/verify-email")).toHaveLength(1);
+  fill("Username", "ada");
+  fireEvent.click(await screen.findByRole("button", { name: "Physics" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  expect(calls.find((c) => c.method === "PUT")!.headers["X-CSRF-Token"]).toBe("csrf-123");
+});
+
 test("people without a profile are sent to onboarding, and saving sends the CSRF token", async () => {
   const calls = mockApi((method, path) => {
     if (path === "/auth/session") return { body: session(false) };
