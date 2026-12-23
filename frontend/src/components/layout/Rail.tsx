@@ -1,9 +1,11 @@
 import { Plus } from "lucide-react";
+import * as m from "motion/react-m";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { Logo } from "./Logo";
 import { useSession } from "../../features/auth/session";
 import { useHasNewNotifications } from "../../features/notifications/useHasNew";
+import { spring } from "../../lib/motion";
 import { navItems } from "./nav";
 
 /** Navigation from 640px up: icons only, with labels from 1280px. */
@@ -33,12 +35,18 @@ export function Rail() {
           title={t(`nav.${key}`)}
           data-cursor="link"
         >
-          <span className="sc-rail-ico shrink-0">
-            <Icon size={22} strokeWidth={1.75} aria-hidden />
-            {key === "notifications" && hasNew && <span className="sc-dot" aria-hidden />}
-          </span>
-          <span className="sr-only xl:not-sr-only">{t(`nav.${key}`)}</span>
-          {key === "notifications" && hasNew && <span className="sr-only">{t("nav.new")}</span>}
+          {({ isActive }) => (
+            <>
+              <span className="sc-rail-ico shrink-0">
+                {/* One pill for the whole rail: it slides to the page you open. */}
+                {isActive && <m.span layoutId="rail-pill" className="sc-pill" transition={spring.snappy} aria-hidden />}
+                <Icon size={22} strokeWidth={1.75} aria-hidden />
+                {key === "notifications" && hasNew && <span className="sc-dot" aria-hidden />}
+              </span>
+              <span className="sr-only xl:not-sr-only">{t(`nav.${key}`)}</span>
+              {key === "notifications" && hasNew && <span className="sr-only">{t("nav.new")}</span>}
+            </>
+          )}
         </NavLink>
       ))}
       <Link

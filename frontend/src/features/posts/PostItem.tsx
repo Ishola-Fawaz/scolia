@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, Lightbulb, MessageSquare, Share } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import * as m from "motion/react-m";
+import { addTransitionType, startTransition, useLayoutEffect, useRef, useState, ViewTransition, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { Avatar } from "../../components/ui/Avatar";
@@ -8,6 +9,7 @@ import { FormError } from "../../components/ui/form";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
 import { ConfirmDialog } from "../../components/ui/Modal";
 import { api } from "../../lib/api";
+import { spring, useMotionReady } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
 import { ReportDialog } from "../moderation/ReportDialog";
@@ -30,6 +32,10 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
   const [expanded, setExpanded] = useState(full);
   const [clamped, setClamped] = useState(false);
   const [notice, setNotice] = useState("");
+  // A post deleted from a list folds away, then is gone (at once without Motion's code).
+  const [leaving, setLeaving] = useState<"folding" | "gone" | null>(null);
+  const [shown, setShown] = useState(post);
+  const ready = useMotionReady();
   const body = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -78,11 +84,23 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
       setDialog(null);
       refresh();
       if (full) navigate("/", { replace: true });
-      else setCurrent({ ...current, status: "deleted" });
+      else setLeaving(ready ? "folding" : "gone");
     },
   });
 
-  if (current.status === "deleted") return null;
+  // A newer copy from the server (the post page's refresh, a list fetched again) replaces what's
+  // shown, except while an action on the post is under way: that copy may be from before it.
+  if (post !== shown) {
+    setShown(post);
+    if (!editing && !react.isPending && !save.isPending && !edit.isPending) {
+      setCurrent(post);
+      setInsightful(post.viewer.insightful);
+      setCount(post.insightful_count);
+      setSaved(post.viewer.bookmarked);
+    }
+  }
+
+  if (current.status === "deleted" || leaving === "gone") return null;
   const name = current.author.display_name ?? current.author.username;
   const link = `/p/${post.id}`;
   const removed = current.status === "removed";
@@ -106,8 +124,26 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
       setNotice(t("post.copied"));
     }
   };
+  // Opening the post from a list is a navigation of type "open-post", so its row grows into
+  // the post page (the ViewTransition below). The page starts from the post as this row shows
+  // it, so the post is there to grow into straight away, and fetches it again as it opens.
+  // Clicks for a new tab or window are left alone.
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (full || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    queryClient.setQueryData<Post>(["post", post.id], {
+      ...current,
+      insightful_count: count,
+      viewer: { ...current.viewer, insightful, bookmarked: saved },
+    });
+    void queryClient.invalidateQueries({ queryKey: ["post", post.id], refetchType: "none" });
+    startTransition(() => {
+      addTransitionType("open-post");
+      return navigate(link);
+    });
+  };
 
-  return (
+  const article = (
     <article className="sc-post" data-cursor={full ? undefined : "label"} data-cursor-label={full ? undefined : t("post.open")}>
       <Link to={`/u/${current.author.username}`} tabIndex={-1} aria-hidden>
         <Avatar name={name} />
@@ -120,7 +156,7 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
             </Link>
             <span>@{current.author.username}</span>
             <span aria-hidden>·</span>
-            <Link to={link} className="hover:underline">
+            <Link to={link} className="hover:underline" onClick={open}>
               <time className="sc-time" dateTime={current.created_at} title={new Date(current.created_at).toLocaleString(i18n.language)}>
                 {shortTime(current.created_at, Date.now(), i18n.language)}
               </time>
@@ -192,7 +228,7 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
 
         {!removed && !editing && (
           <div className="sc-actions">
-            <Link className="sc-action" to={link} aria-label={t("post.replies", { count: current.comment_count })}>
+            <Link className="sc-action" to={link} onClick={open} aria-label={t("post.replies", { count: current.comment_count })}>
               <MessageSquare className="sc-icon" aria-hidden />
               {current.comment_count > 0 && current.comment_count}
             </Link>
@@ -247,5 +283,26 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
       )}
       {dialog === "report" && <ReportDialog target={{ target_type: "post", target_id: post.id }} onClose={() => setDialog(null)} />}
     </article>
+  );
+  if (leaving === "folding") {
+    return (
+      <m.div
+        initial={{ height: "auto", opacity: 1 }}
+        animate={{ height: 0, opacity: 0 }}
+        transition={spring.smooth}
+        style={{ overflow: "hidden" }}
+        onAnimationComplete={() => setLeaving("gone")}
+      >
+        {article}
+      </m.div>
+    );
+  }
+  // Named after the post, so opening it from a list grows the row into the post page. The
+  // morph is only for "open-post" navigations: a row that leaves one list as the same post
+  // appears in another (switching feed tabs, say) mustn't fly across the screen.
+  return (
+    <ViewTransition name={`post-${post.id}`} default="none" share={{ "open-post": "sc-morph", default: "none" }}>
+      {article}
+    </ViewTransition>
   );
 }

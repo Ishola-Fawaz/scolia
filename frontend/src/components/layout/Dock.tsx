@@ -1,7 +1,9 @@
 import { Plus } from "lucide-react";
+import * as m from "motion/react-m";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { useHasNewNotifications } from "../../features/notifications/useHasNew";
+import { spring } from "../../lib/motion";
 import { navItems } from "./nav";
 
 /** Phone navigation: a floating tray with a separate compose button. */
@@ -27,8 +29,13 @@ export function Dock() {
                   className="sc-dock-item"
                   aria-label={dot ? t("nav.withNew", { label: t(`nav.${key}`) }) : t(`nav.${key}`)}
                 >
-                  <Icon size={22} strokeWidth={1.75} aria-hidden />
-                  {dot && <span className="sc-dot" aria-hidden />}
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <m.span layoutId="dock-pill" className="sc-pill" transition={spring.snappy} aria-hidden />}
+                      <Icon size={22} strokeWidth={1.75} aria-hidden />
+                      {dot && <span className="sc-dot" aria-hidden />}
+                    </>
+                  )}
                 </NavLink>
               );
             })}

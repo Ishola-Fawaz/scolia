@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
+import { Tabs } from "../../components/ui/Tabs";
 import { useSession } from "../auth/session";
 import { Composer } from "./Composer";
 import { PostList } from "./PostList";
@@ -33,28 +34,13 @@ export function HomePage() {
         )
       )}
       <div className="flex justify-center border-b border-line px-4 py-3">
-        <div className="sc-tabs" role="tablist" aria-label={t("feed.label")}>
-          {tabs.map((name) => (
-            <button
-              key={name}
-              className="sc-tab"
-              role="tab"
-              type="button"
-              aria-selected={tab === name}
-              onClick={() => setParams(name === "for_you" ? {} : { tab: name }, { replace: true })}
-              onKeyDown={(event) => {
-                const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                if (!step) return;
-                const next = tabs[(tabs.indexOf(name as never) + step + tabs.length) % tabs.length]!;
-                setParams(next === "for_you" ? {} : { tab: next }, { replace: true });
-                (event.currentTarget.parentElement?.children[tabs.indexOf(next as never)] as HTMLElement)?.focus();
-              }}
-              tabIndex={tab === name ? 0 : -1}
-            >
-              {t(`feed.tabs.${name}`)}
-            </button>
-          ))}
-        </div>
+        <Tabs<Tab>
+          tabs={tabs}
+          value={tab}
+          label={t("feed.label")}
+          render={(name) => t(`feed.tabs.${name}`)}
+          onChange={(name) => setParams(name === "for_you" ? {} : { tab: name }, { replace: true })}
+        />
       </div>
       <div role="tabpanel">
         <PostList key={tab} queryKey={["feed", tab]} path={`/feed?tab=${tab}`} empty={t(`feed.empty.${tab}`)} />

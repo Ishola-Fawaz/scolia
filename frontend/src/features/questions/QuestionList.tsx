@@ -1,9 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { FormError } from "../../components/ui/form";
 import { api } from "../../lib/api";
+import { useArrive, useArriving } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { PostSkeleton } from "../posts/PostList";
 import type { Question, QuestionPage } from "./types";
@@ -17,6 +20,7 @@ export function QuestionList({ queryKey, path, empty }: { queryKey: unknown[]; p
     initialPageParam: "",
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
+  const arriving = useArriving(list.dataUpdatedAt);
   if (list.isPending) return <PostSkeleton />;
   if (list.isError) {
     return (
@@ -28,14 +32,16 @@ export function QuestionList({ queryKey, path, empty }: { queryKey: unknown[]; p
       </div>
     );
   }
-  const items = list.data.pages.flatMap((page) => page.items);
+  const items = list.data.pages.flatMap((page) => page.items.map((question, index) => ({ question, index })));
   if (!items.length) return <p className="text-body px-4 py-8 text-ink-muted">{empty}</p>;
   return (
     <div>
-      <ul>
-        {items.map((q) => (
-          <QuestionRow key={q.id} question={q} />
-        ))}
+      <ul className="relative">
+        <AnimatePresence initial={arriving} mode="popLayout">
+          {items.map(({ question, index }) => (
+            <QuestionRow key={question.id} question={question} index={index} />
+          ))}
+        </AnimatePresence>
       </ul>
       {list.hasNextPage && (
         <div className="flex justify-center p-4">
@@ -48,11 +54,13 @@ export function QuestionList({ queryKey, path, empty }: { queryKey: unknown[]; p
   );
 }
 
-export function QuestionRow({ question: q }: { question: Question }) {
+/** One question in a list. It rises in with the others (lib/motion.ts, arrive). */
+export function QuestionRow({ question: q, index = 0 }: { question: Question; index?: number }) {
+  const arrive = useArrive();
   const { t, i18n } = useTranslation();
   const name = q.author.display_name ?? q.author.username;
   return (
-    <li className="flex gap-4 border-b border-line px-4 py-4">
+    <m.li className="flex gap-4 border-b border-line px-4 py-4" {...arrive(index)}>
       <div className="text-meta flex w-24 shrink-0 flex-col items-end gap-1 font-mono whitespace-nowrap text-ink-muted">
         <span>{t("questions.votes", { count: q.score })}</span>
         {q.accepted_answer_id ? (
@@ -83,6 +91,6 @@ export function QuestionRow({ question: q }: { question: Question }) {
           · <time dateTime={q.created_at}>{shortTime(q.created_at, Date.now(), i18n.language)}</time>
         </p>
       </div>
-    </li>
+    </m.li>
   );
 }

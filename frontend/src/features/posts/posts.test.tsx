@@ -115,6 +115,30 @@ test("a post page shows threaded replies and placeholders", async () => {
   expect(screen.getByRole("textbox", { name: "Write a reply" })).toBeInTheDocument();
 });
 
+test("opening a post from the feed shows it at once, then refreshes it", async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const calls = mockApi(async (_, path) => {
+    if (path === "/auth/session") return signedOut;
+    if (path === "/feed?tab=for_you") return { body: { items: [makePost("p1")], next_cursor: null } };
+    if (path === "/posts/p1") {
+      await held;
+      return { body: makePost("p1", { insightful_count: 9 }) };
+    }
+    if (path === "/posts/p1/comments") return { body: [] };
+  });
+  openAt("/");
+  fireEvent.click(await screen.findByRole("link", { name: "2 replies" }));
+  // The page has the post, as the feed showed it, while its own request is still out.
+  expect(await screen.findByRole("heading", { name: "Post by Bea" })).toBeInTheDocument();
+  expect(screen.getByText("Why is the sky blue?")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Insightful, 4" })).toBeInTheDocument();
+  await waitFor(() => expect(calls.some((c) => c.path === "/posts/p1")).toBe(true));
+  // Then the fresh copy replaces it.
+  release();
+  expect(await screen.findByRole("button", { name: "Insightful, 9" })).toBeInTheDocument();
+});
+
 test("reporting a post sends the reason", async () => {
   const calls = mockApi((method, path) => {
     if (path === "/auth/session") return { body: session };
@@ -133,15 +157,24 @@ test("reporting a post sends the reason", async () => {
   expect(calls.find((c) => c.path === "/reports")?.body).toMatchObject({ target_type: "post", target_id: "p1", reason: "spam" });
 });
 
-test("authors can delete their own post after confirming", async () => {
+test("authors can delete their own post after confirming, and it folds away", async () => {
+  let deleted = false;
   const calls = mockApi((method, path) => {
     if (path === "/auth/session") return { body: session };
-    if (path.startsWith("/feed")) return { body: { items: [makePost("p1", { viewer: { insightful: false, bookmarked: false, own: true } })], next_cursor: null } };
-    if (method === "DELETE" && path === "/posts/p1") return { status: 204 };
+    if (path.startsWith("/feed")) {
+      const items = deleted ? [] : [makePost("p1", { viewer: { insightful: false, bookmarked: false, own: true } })];
+      return { body: { items, next_cursor: null } };
+    }
+    if (method === "DELETE" && path === "/posts/p1") {
+      deleted = true;
+      return { status: 204 };
+    }
   });
   openAt("/");
   fireEvent.click(await screen.findByRole("button", { name: "More options" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(calls.some((c) => c.method === "DELETE")).toBe(true));
+  await waitFor(() => expect(screen.queryByText("Why is the sky blue?")).not.toBeInTheDocument());
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

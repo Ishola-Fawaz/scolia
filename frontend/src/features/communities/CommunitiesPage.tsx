@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
@@ -7,6 +8,7 @@ import { FormError, TextArea, TextField, fieldErrors, formValues } from "../../c
 import { Modal } from "../../components/ui/Modal";
 import { Tabs } from "../../components/ui/Tabs";
 import { api } from "../../lib/api";
+import { useArriving } from "../../lib/motion";
 import { useSession } from "../auth/session";
 import { PostSkeleton } from "../posts/PostList";
 import { CommunityRow } from "./CommunityRow";
@@ -30,6 +32,7 @@ export function CommunitiesPage() {
       return api<Community[]>(query ? `/communities?${query}` : "/communities");
     },
   });
+  const arriving = useArriving(list.dataUpdatedAt);
 
   return (
     <div className="flex flex-col gap-4 px-4 py-6">
@@ -64,10 +67,12 @@ export function CommunitiesPage() {
         {list.isError && <FormError error={list.error} />}
         {list.isSuccess && !list.data.length && <p className="text-body py-6 text-ink-muted">{t(`communities.empty.${tab}`)}</p>}
         {list.isSuccess && list.data.length > 0 && (
-          <ul className="flex flex-col">
-            {list.data.map((c) => (
-              <CommunityRow key={c.slug} community={c} />
-            ))}
+          <ul className="relative flex flex-col">
+            <AnimatePresence initial={arriving} mode="popLayout">
+              {list.data.map((c, index) => (
+                <CommunityRow key={c.slug} community={c} index={index} />
+              ))}
+            </AnimatePresence>
           </ul>
         )}
       </div>

@@ -6,4 +6,6 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 ::selection { background: var(--inverse); color: var(--on-inverse); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  /* Page changes swap at once: * doesn't reach the browser's view-transition layers. */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

@@ -1,7 +1,10 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useTranslation } from "react-i18next";
 import { FormError } from "../../components/ui/form";
 import { api } from "../../lib/api";
+import { useArrive, useArriving } from "../../lib/motion";
 import { PostItem } from "./PostItem";
 import type { PostPage } from "./types";
 
@@ -15,6 +18,8 @@ export function PostList({ queryKey, path, empty }: { queryKey: unknown[]; path:
     initialPageParam: "",
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
+  const arriving = useArriving(posts.dataUpdatedAt);
+  const arrive = useArrive();
 
   if (posts.isPending) return <PostSkeleton />;
   if (posts.isError) {
@@ -27,13 +32,17 @@ export function PostList({ queryKey, path, empty }: { queryKey: unknown[]; path:
       </div>
     );
   }
-  const items = posts.data.pages.flatMap((page) => page.items);
+  const items = posts.data.pages.flatMap((page) => page.items.map((post, index) => ({ post, index })));
   if (!items.length) return <p className="text-body px-4 py-8 text-ink-muted">{empty}</p>;
   return (
     <div className="sc-feed max-w-none">
-      {items.map((post) => (
-        <PostItem key={post.id} post={post} />
-      ))}
+      <AnimatePresence initial={arriving} mode="popLayout">
+        {items.map(({ post, index }) => (
+          <m.div key={post.id} {...arrive(index)}>
+            <PostItem post={post} />
+          </m.div>
+        ))}
+      </AnimatePresence>
       {posts.hasNextPage && (
         <div className="flex justify-center p-4">
           <button

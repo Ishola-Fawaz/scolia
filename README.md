@@ -22,7 +22,7 @@ Scolia is an open-source social network for academic life: a place to ask questi
 - **Notifications:** replies, answers, accepted answers and new followers, shown with a quiet dot (never a count), with a setting for each kind. They stay in Scolia and are never emailed.
 - **Background jobs:** emails are queued in PostgreSQL and retried if the provider is down. Expired sessions, old links and old records are cleaned up every hour.
 - **Moderation:** reports on any content or account, and a review queue where moderators remove content or suspend accounts.
-- **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support.
+- **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support. Pages, pills, menus and lists move on Apple-style springs, and only fade when the system asks for reduced motion.
 
 ## Not built yet
 
@@ -78,6 +78,7 @@ Key decisions:
 
 - **Sessions, not tokens in the browser.** Sign-ins use server-side sessions in HttpOnly cookies, with a CSRF token on every change ([ADR 1](docs/adr/0001-authentication.md)).
 - **Jobs in PostgreSQL.** Background work is queued in the same transaction as the change that needs it. The worker runs inside the API on Render's free plan, or as its own process ([ADR 2](docs/adr/0002-background-jobs.md)).
+- **Motion that stays light.** Springs come from the Motion library, whose animation code loads after the first page, and page changes use the browser's view transitions ([ADR 3](docs/adr/0003-motion.md)).
 - **One error format.** Every API error returns `{"error": {"code", "message", "fields"}}`.
 - **Simple first.** No microservices, Kubernetes or machine-learning ranking until there's a proven need.
 
@@ -87,7 +88,7 @@ The full reasoning is in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Motion |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Data | PostgreSQL |
 | Staging | Render (one container), Neon (PostgreSQL), any SMTP provider |

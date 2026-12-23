@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -8,6 +10,7 @@ import { FormError } from "../../components/ui/form";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
 import { ConfirmDialog } from "../../components/ui/Modal";
 import { api, ApiError } from "../../lib/api";
+import { useArrive } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
 import { ReportDialog } from "../moderation/ReportDialog";
@@ -92,16 +95,20 @@ function Thread({
   canReply: boolean;
   postId: string;
 }) {
-  const list = childrenOf.get(parentId);
-  if (!list?.length) return null;
+  const arrive = useArrive();
+  const list = childrenOf.get(parentId) ?? [];
+  // There even while empty, so replies that load, or are written, rise in; those already on
+  // screen when it appears don't (initial={false}).
   return (
-    <ul className={parentId ? "ms-6 border-s-2 border-line" : ""}>
-      {list.map((comment) => (
-        <li key={comment.id}>
-          <CommentItem comment={comment} canReply={canReply && comment.depth < 2} postId={postId} />
-          <Thread parentId={comment.id} childrenOf={childrenOf} canReply={canReply} postId={postId} />
-        </li>
-      ))}
+    <ul className={`relative ${parentId ? "ms-6 border-s-2 border-line" : ""}`} hidden={!list.length}>
+      <AnimatePresence initial={false} mode="popLayout">
+        {list.map((comment, index) => (
+          <m.li key={comment.id} {...arrive(index)}>
+            <CommentItem comment={comment} canReply={canReply && comment.depth < 2} postId={postId} />
+            <Thread parentId={comment.id} childrenOf={childrenOf} canReply={canReply} postId={postId} />
+          </m.li>
+        ))}
+      </AnimatePresence>
     </ul>
   );
 }

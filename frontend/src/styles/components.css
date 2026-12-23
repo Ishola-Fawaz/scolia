@@ -7,7 +7,7 @@
 .sc-icon-lg { width: 22px; height: 22px; }
 
 /* Button */
-.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-height); padding: 0 var(--space-5); border-radius: var(--radius-pill); border: 0; font: 500 14px/16px var(--font-sans); cursor: pointer; text-decoration: none; transition: background-color 120ms cubic-bezier(.2,.8,.2,1), opacity 120ms; }
+.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-height); padding: 0 var(--space-5); border-radius: var(--radius-pill); border: 0; font: 500 14px/16px var(--font-sans); cursor: pointer; text-decoration: none; transition: background-color 120ms cubic-bezier(.2,.8,.2,1), opacity 120ms, transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-btn-primary { background: var(--inverse); color: var(--on-inverse); }
 .sc-btn-primary:hover { opacity: .86; }
 .sc-btn-quiet { background: var(--surface-sunken); color: var(--ink); }
@@ -17,30 +17,38 @@
 .sc-btn-danger { background: var(--danger); color: var(--bg); }
 .sc-btn-sm { height: 32px; padding: 0 var(--space-4); font-size: 13px; }
 .sc-btn[disabled] { opacity: .4; cursor: not-allowed; }
-.sc-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: var(--control-height); height: var(--control-height); border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color 120ms, color 120ms; }
+.sc-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: var(--control-height); height: var(--control-height); border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color 120ms, color 120ms, transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-iconbtn:hover { background: var(--hover); color: var(--ink); }
 .sc-btn:focus-visible, .sc-iconbtn:focus-visible, .sc-tab:focus-visible, .sc-dock-item:focus-visible, .sc-rail-item:focus-visible, .sc-chip:focus-visible, .sc-search input:focus-visible, .sc-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Tabs (segmented) */
 .sc-tabs { display: inline-flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--surface-sunken); }
-.sc-tab { height: 32px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); font: 500 13px/16px var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); }
+.sc-tab { position: relative; height: 32px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); font: 500 13px/16px var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); transition: color 120ms var(--ease); }
 .sc-tab:hover { color: var(--ink); }
-.sc-tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(10,10,11,.08); }
+.sc-tab[aria-selected="true"] { color: var(--ink); }
+/* The selected tab's pill slides between tabs (Tabs.tsx); without one, the tab carries it. */
+.sc-tab[aria-selected="true"]:not(:has(.sc-tab-pill)), .sc-tab-pill { background: var(--surface); box-shadow: 0 1px 2px rgba(10,10,11,.08); }
+.sc-tab-pill { position: absolute; inset: 0; border-radius: var(--radius-pill); }
+.sc-tab-label { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-tab .sc-count { font: 400 12px/16px var(--font-mono); color: var(--ink-subtle); }
 
 /* Dock (mobile) */
 .sc-dock { display: inline-flex; align-items: center; gap: var(--space-2); }
 .sc-dock-tray { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--dock-height); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-float); }
-.sc-dock-item { position: relative; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.sc-dock-item { position: relative; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 120ms var(--ease); }
 .sc-dock-item:hover { color: var(--ink); background: var(--hover); }
-.sc-dock-item[aria-current="page"] { background: var(--inverse); color: var(--on-inverse); }
+.sc-dock-item[aria-current="page"] { color: var(--on-inverse); transition-delay: 60ms; }
+.sc-dock-item[aria-current="page"]:not(:has(.sc-pill)) { background: var(--inverse); }
+/* The current item's pill, which slides from item to item (Rail.tsx, Dock.tsx). Icons sit above it. */
+.sc-pill { position: absolute; inset: 0; border-radius: var(--radius-pill); background: var(--inverse); }
+.sc-dock-item > svg, .sc-rail-ico > svg { position: relative; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
 .sc-rail-ico .sc-dot { top: 5px; right: 6px; }
 .sc-rail-item[aria-current="page"] .sc-dot, .sc-dock-item[aria-current="page"] .sc-dot { background: var(--on-inverse); box-shadow: 0 0 0 2px var(--inverse); }
 /* An item reached from a notification: highlighted briefly, then back to normal. */
 .sc-arrived { animation: sc-arrived 2.4s ease-out; }
 @keyframes sc-arrived { from { background: var(--hover); } to { background: transparent; } }
-.sc-dock-compose { width: var(--dock-height); height: var(--dock-height); border-radius: var(--radius-pill); border: 0; background: var(--inverse); color: var(--on-inverse); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); cursor: pointer; }
+.sc-dock-compose { width: var(--dock-height); height: var(--dock-height); border-radius: var(--radius-pill); border: 0; background: var(--inverse); color: var(--on-inverse); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); cursor: pointer; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 
 /* Rail (tablet/desktop) */
 .sc-rail { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-2); width: 220px; }
@@ -48,8 +56,9 @@
 .sc-rail-item { display: flex; align-items: center; gap: var(--space-3); height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-pill); color: var(--ink); text-decoration: none; font: 400 15px/20px var(--font-sans); }
 .sc-rail-item:hover { background: var(--hover); }
 .sc-rail-item[aria-current="page"] { font-weight: 600; }
-.sc-rail-item[aria-current="page"] .sc-rail-ico { background: var(--inverse); color: var(--on-inverse); }
-.sc-rail-ico { position: relative; width: 36px; height: 36px; margin-inline-start: -8px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; }
+.sc-rail-item[aria-current="page"] .sc-rail-ico { color: var(--on-inverse); transition-delay: 60ms; }
+.sc-rail-item[aria-current="page"] .sc-rail-ico:not(:has(.sc-pill)) { background: var(--inverse); }
+.sc-rail-ico { position: relative; width: 36px; height: 36px; margin-inline-start: -8px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; transition: color 120ms var(--ease); }
 
 /* Avatar */
 .sc-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--avatar-md); height: var(--avatar-md); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
@@ -58,7 +67,7 @@
 .sc-avatar-community { border-radius: var(--radius-sm); background: var(--inverse); color: var(--on-inverse); box-shadow: none; font-family: var(--font-display); }
 
 /* Chip */
-.sc-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font: 500 13px/16px var(--font-sans); border: 0; cursor: pointer; }
+.sc-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font: 500 13px/16px var(--font-sans); border: 0; cursor: pointer; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-chip:hover { box-shadow: inset 0 0 0 999px var(--hover); }
 .sc-chip[aria-pressed="true"] { background: var(--inverse); color: var(--on-inverse); }
 .sc-chip-outline { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -71,7 +80,7 @@
 .sc-kbd { font: 500 11px/16px var(--font-mono); color: var(--ink-subtle); padding: 0 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
 
 /* Post */
-.sc-feed { max-width: var(--feed-width); background: var(--bg); }
+.sc-feed { position: relative; max-width: var(--feed-width); background: var(--bg); }
 .sc-post { display: flex; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--line); position: relative; }
 .sc-post-main { flex: 1; min-width: 0; }
 .sc-post-head { display: flex; align-items: baseline; gap: var(--space-1); flex-wrap: wrap; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
@@ -82,7 +91,7 @@
 .sc-post-body { font: 400 15px/22px var(--font-sans); margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
 .sc-post-body code { font: 400 13px/20px var(--font-mono); background: var(--surface-sunken); padding: 1px 5px; border-radius: 6px; }
 .sc-actions { display: flex; gap: var(--space-6); margin-top: var(--space-2); margin-inline-start: -10px; }
-.sc-action { display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 10px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-subtle); font: 400 13px/16px var(--font-sans); cursor: pointer; }
+.sc-action { display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 10px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-subtle); font: 400 13px/16px var(--font-sans); cursor: pointer; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-action:hover { background: var(--hover); color: var(--ink); }
 .sc-action[aria-pressed="true"] { color: var(--ink); }
 .sc-action[aria-pressed="true"] .sc-icon { fill: currentColor; }
@@ -111,8 +120,30 @@
 .sc-composer-bar .sc-grow { flex: 1; }
 .sc-composer-count { font: 400 12px/16px var(--font-mono); color: var(--ink-subtle); margin-inline-end: var(--space-2); }
 
-/* Skeleton */
-.sc-skel { background: var(--surface-sunken); border-radius: var(--radius-pill); height: 12px; }
+/* Skeleton. Placeholders fade in after a beat, so quick loads don't flash them. */
+.sc-skel { background: var(--surface-sunken); border-radius: var(--radius-pill); height: 12px; animation: sc-fade-in 240ms var(--ease) 150ms both; }
+@keyframes sc-fade-in { from { opacity: 0; } }
+
+/* Press: what you tap sinks a little, and springs back on the snappy spring when you let go. */
+@media (prefers-reduced-motion: no-preference) {
+  .sc-btn:not([disabled]):active, .sc-iconbtn:active, .sc-chip:active, .sc-action:not(:disabled):active, .sc-dock-compose:active, .sc-tab:active .sc-tab-label { transform: scale(.96); transition-duration: 80ms; transition-timing-function: var(--ease); }
+  .sc-rail-item:active .sc-rail-ico > svg, .sc-dock-item:active > svg { transform: scale(.86); transition-duration: 80ms; transition-timing-function: var(--ease); }
+}
+
+/* Page changes (React's <ViewTransition> in AppShell.tsx). The new page rises in on the
+   smooth spring as the old one fades. Everything else switches at once, so the rail's and
+   dock's pills slide on the live page, and clicks reach the new page straight away. */
+::view-transition { pointer-events: none; }
+:root:not(.sc-theme-reveal)::view-transition-old(root) { display: none; }
+:root:not(.sc-theme-reveal)::view-transition-new(root) { animation: none; }
+::view-transition-old(.sc-page-out) { animation: sc-fade-out 120ms var(--ease) both; }
+::view-transition-new(.sc-page-in) { animation: sc-page-in var(--spring-smooth-duration) var(--spring-smooth) both; }
+@keyframes sc-fade-out { to { opacity: 0; } }
+@keyframes sc-page-in { from { opacity: 0; transform: translateY(12px); } }
+/* Opening a post from a list: the row grows into the post page (PostItem.tsx). */
+::view-transition-group(.sc-morph) { animation-duration: var(--spring-smooth-duration); animation-timing-function: var(--spring-smooth); }
+/* Switching theme: the new one spreads out in a circle from the switch (ThemeSwitch.tsx). */
+.sc-theme-reveal::view-transition-old(root), .sc-theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* Cursor */
 /* Set on <html> by cursor.js while the custom cursor shows; !important beats cursor: pointer on controls. */

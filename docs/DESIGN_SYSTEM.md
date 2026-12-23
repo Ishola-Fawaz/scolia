@@ -206,9 +206,36 @@ Use a single outline icon set at 1.75 stroke, 20px in rows and 22px in the dock 
 
 ## Interaction, motion and the cursor
 
-- **Timing:** 120ms for hover and pressed, 200ms for things that enter (menus, toasts), easing `cubic-bezier(0.2, 0.8, 0.2, 1)`. Nothing bounces.
-- **Loading:** skeleton rows in `surface-sunken` pills, shaped like the content that is coming, never spinners in the feed.
-- **Reduced motion:** when the system asks for it, transitions become instant and the custom cursor turns off.
+Things on screen move the way physical things do, as in Apple's software: they come from somewhere, follow your finger and settle. Motion shows where something came from and where it went, never decoration for its own sake. Nothing waits for an animation: the next tap works straight away.
+
+- **Colour:** hover and other colour changes take 120ms with `--ease` (`cubic-bezier(0.2, 0.8, 0.2, 1)`). Colour never springs.
+- **Springs:** everything that moves uses one of three springs. As with Apple's, each is set by how long the movement looks and how much it bounces.
+
+  | Spring | Looks like it takes | Bounce | Used for |
+  | --- | --- | --- | --- |
+  | Smooth | 0.35s | none | Page changes, list items, anything settling into place |
+  | Snappy | 0.3s | 0.2 | Presses, sliding pills, menus and dialogs |
+  | Bouncy | 0.45s | 0.35 | Moments only, such as reacting to a post or accepting an answer |
+
+  Pages, sheets and lists never overshoot. Real bounce is kept for moments, so it still means something. Components use `spring` from `src/lib/motion.ts`. CSS uses `--spring-smooth`, `--spring-snappy` and `--spring-bouncy` with their `-duration` tokens: `linear()` curves made from the same numbers.
+- **Presses:** buttons, chips, post actions, tabs and the compose button sink to 96% while held, and spring back on Snappy when let go. Rail and dock icons sink to 86%. Hovering never moves anything.
+- **Page changes:** the new page rises 12px into place on Smooth as the old one fades out in 120ms. The rail, dock and top bar stay still while the current page's pill slides to its new place. Opening a post from a list grows its row into the post page. A new search, or another tab of the same page, changes the content without moving the page.
+- **Pills:** the current page's pill in the rail and dock, and the selected tab's pill, slide from item to item on Snappy. The icon or label takes its selected colour as the pill arrives.
+- **Menus and dialogs:** a menu grows out of the corner by its button (from 92%), and a dialog grows out of the point you tapped (from 90%), both on Snappy. The backdrop fades in.
+- **Lists:** when a list first loads, its items rise in one after another, 40ms apart (the first eight; the rest arrive with the eighth). A list that's already loaded, as when you come back to a page, appears at once. A new item slides in and the items below make room. A deleted item folds away and the gap closes.
+- **Loading:** skeleton rows in `surface-sunken` pills, shaped like the content that is coming, never spinners in the feed. They fade in after 150ms, so quick loads don't flash them.
+- **Theme:** switching between light and dark spreads the new theme in a circle from the switch, on Smooth.
+- **Reduced motion:** when the system asks for it, nothing slides, grows or springs. Pages and themes swap at once, pills jump, menus, dialogs and list items only fade, presses don't sink, and the custom cursor turns off.
+
+### How motion is built
+
+The reasons are in [ADR 3](adr/0003-motion.md).
+
+- **Motion** (the `motion` package) animates the pills (`layoutId`), list items (`useArrive` and `useArriving` in `src/lib/motion.ts`), menus and dialogs. Use the `m` components, inside the `LazyMotion` in `app/providers.tsx`: Motion's animation code loads after the first page appears, so it doesn't slow the first visit. Until it arrives, anything that would start hidden starts in place (`useMotionReady`), so nothing stays invisible if it fails to load.
+- **View transitions** (React's `<ViewTransition>`, on the browser's View Transitions API) animate page changes, the post growing into its page, and the theme circle. Browsers without the API change at once. For an element that grows from one page into the next, give it the same `name` on both pages and a `share` class, and add the transition type inside the same `startTransition` as the navigation, as `PostItem.tsx` does.
+- **CSS** springs handle presses and small state changes.
+- **Fonts:** the Latin files of each font load once the first page has (`src/lib/fonts.ts`). React holds a page change for up to half a second while a font the new page needs is loading, so without this the first visit to a page could stall.
+- **Tests** run with animations off (`MotionGlobalConfig.skipAnimations` in `src/test-setup.ts`). `src/app/motion.test.tsx` checks the sliding pills, the theme circle, reduced motion and the CSS durations.
 
 ### The cursor
 
@@ -402,7 +429,7 @@ On desktop, Scolia replaces the arrow with a 6px `ink` dot and a 32px ring that 
 The dock is the phone navigation: a floating `surface` pill tray (`dock-height` 56px, `shadow-float`) centred above the bottom edge, with a separate round compose button beside it. It replaces a full-width tab bar.
 
 - Five destinations in this order: Home, Search, Communities, Library, Notifications. Profile lives behind the avatar in the top bar.
-- The current page sits in an `inverse` pill; the others are `ink-muted` icons.
+- The current page sits in an `inverse` pill, which slides to the page you open; the others are `ink-muted` icons.
 - New activity shows as a small `ink` dot, never a number.
 - Keep it 16px above the safe-area inset and hide it while the keyboard is open. Give every item an `aria-label`.
 - The compose button is the only `inverse` circle; tapping it opens the Composer as a sheet.
@@ -479,7 +506,7 @@ The post is Scolia's core unit: a row, not a card, separated from the next by a 
 The rail is the navigation from 640px up, on the left like X. Under 1280px it shows icons only (`rail-width` 72px, labels move to tooltips); from 1280px it shows labels too, as here.
 
 - The wordmark sits at the top in Bricolage Grotesque.
-- Each item is a 44px pill row. The current page's icon sits in an `inverse` circle and its label turns semibold.
+- Each item is a 44px pill row. The current page's icon sits in an `inverse` circle, which slides to the page you open, and its label turns semibold.
 - A full-width primary "Post" button closes the list on desktop.
 - Use `aria-current="page"` for the current item.
 
@@ -555,7 +582,7 @@ Search is a filled pill (`surface-sunken`, `control-height`) with a leading sear
 
 Segmented tabs switch between views of the same content: the feed ("For you", "Following", "Latest"), search results, or a profile's posts and answers.
 
-- A `surface-sunken` pill track holds the tabs; the selected tab is a `surface` pill with a faint shadow, unselected tabs are `ink-muted` text.
+- A `surface-sunken` pill track holds the tabs; the selected tab is a `surface` pill with a faint shadow, which slides to the tab you choose. Unselected tabs are `ink-muted` text.
 - Two to five tabs, one or two words each. Optional counts sit after the label in `code` style, abbreviated (1.2k).
 - "Latest" is the chronological feed and must always be available.
 - Use `role="tablist"`, `role="tab"` and `aria-selected`; arrow keys move between tabs.
@@ -716,6 +743,14 @@ Light is the default and dark follows the system. To let people choose, set `doc
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration-fast: 120ms;
   --duration-base: 200ms;
+  /* springs: the curves of src/lib/motion.ts's springs (visual duration, bounce), each
+     ending once it's within 0.5% of where it stops. Use a curve with its duration. */
+  --spring-smooth: linear(0, 0.0264, 0.0898, 0.1726, 0.2633, 0.3542, 0.4408, 0.5207, 0.5925, 0.656, 0.7113, 0.759, 0.7997, 0.8341, 0.8631, 0.8874, 0.9076, 0.9244, 0.9383, 0.9497, 0.9591, 0.9668, 0.9731, 0.9782, 0.9824, 0.9858, 0.9886, 0.9908, 0.9926, 0.994, 0.9952, 1);
+  --spring-smooth-duration: 500ms; /* 0.35s, no bounce */
+  --spring-snappy: linear(0, 0.0367, 0.1253, 0.2404, 0.3641, 0.4848, 0.5954, 0.6922, 0.7737, 0.8401, 0.8925, 0.9326, 0.9623, 0.9835, 0.9978, 1.0069, 1.0122, 1.0146, 1.0152, 1.0145, 1.013, 1.0113, 1.0094, 1.0076, 1.0059, 1.0045, 1);
+  --spring-snappy-duration: 420ms; /* 0.3s, bounce 0.2 */
+  --spring-bouncy: linear(0, 0.0171, 0.0626, 0.1287, 0.2088, 0.297, 0.3888, 0.4802, 0.5684, 0.6512, 0.727, 0.795, 0.8547, 0.9059, 0.9488, 0.9839, 1.0117, 1.033, 1.0485, 1.0589, 1.0651, 1.0678, 1.0677, 1.0654, 1.0614, 1.0564, 1.0505, 1.0444, 1.0381, 1.032, 1.0262, 1.0208, 1.0159, 1.0116, 1.0079, 1.0047, 1);
+  --spring-bouncy-duration: 580ms; /* 0.45s, bounce 0.35 */
 }
 ```
 
@@ -730,6 +765,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 ::selection { background: var(--inverse); color: var(--on-inverse); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  /* Page changes swap at once: * doesn't reach the browser's view-transition layers. */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 ```
 
@@ -761,7 +798,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-icon-lg { width: 22px; height: 22px; }
 
 /* Button */
-.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-height); padding: 0 var(--space-5); border-radius: var(--radius-pill); border: 0; font: 500 14px/16px var(--font-sans); cursor: pointer; text-decoration: none; transition: background-color 120ms cubic-bezier(.2,.8,.2,1), opacity 120ms; }
+.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-height); padding: 0 var(--space-5); border-radius: var(--radius-pill); border: 0; font: 500 14px/16px var(--font-sans); cursor: pointer; text-decoration: none; transition: background-color 120ms cubic-bezier(.2,.8,.2,1), opacity 120ms, transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-btn-primary { background: var(--inverse); color: var(--on-inverse); }
 .sc-btn-primary:hover { opacity: .86; }
 .sc-btn-quiet { background: var(--surface-sunken); color: var(--ink); }
@@ -771,25 +808,38 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-btn-danger { background: var(--danger); color: var(--bg); }
 .sc-btn-sm { height: 32px; padding: 0 var(--space-4); font-size: 13px; }
 .sc-btn[disabled] { opacity: .4; cursor: not-allowed; }
-.sc-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: var(--control-height); height: var(--control-height); border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color 120ms, color 120ms; }
+.sc-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: var(--control-height); height: var(--control-height); border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color 120ms, color 120ms, transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-iconbtn:hover { background: var(--hover); color: var(--ink); }
 .sc-btn:focus-visible, .sc-iconbtn:focus-visible, .sc-tab:focus-visible, .sc-dock-item:focus-visible, .sc-rail-item:focus-visible, .sc-chip:focus-visible, .sc-search input:focus-visible, .sc-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Tabs (segmented) */
 .sc-tabs { display: inline-flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--surface-sunken); }
-.sc-tab { height: 32px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); font: 500 13px/16px var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); }
+.sc-tab { position: relative; height: 32px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); font: 500 13px/16px var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); transition: color 120ms var(--ease); }
 .sc-tab:hover { color: var(--ink); }
-.sc-tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(10,10,11,.08); }
+.sc-tab[aria-selected="true"] { color: var(--ink); }
+/* The selected tab's pill slides between tabs (Tabs.tsx); without one, the tab carries it. */
+.sc-tab[aria-selected="true"]:not(:has(.sc-tab-pill)), .sc-tab-pill { background: var(--surface); box-shadow: 0 1px 2px rgba(10,10,11,.08); }
+.sc-tab-pill { position: absolute; inset: 0; border-radius: var(--radius-pill); }
+.sc-tab-label { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-tab .sc-count { font: 400 12px/16px var(--font-mono); color: var(--ink-subtle); }
 
 /* Dock (mobile) */
 .sc-dock { display: inline-flex; align-items: center; gap: var(--space-2); }
 .sc-dock-tray { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--dock-height); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-float); }
-.sc-dock-item { position: relative; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.sc-dock-item { position: relative; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 120ms var(--ease); }
 .sc-dock-item:hover { color: var(--ink); background: var(--hover); }
-.sc-dock-item[aria-current="page"] { background: var(--inverse); color: var(--on-inverse); }
+.sc-dock-item[aria-current="page"] { color: var(--on-inverse); transition-delay: 60ms; }
+.sc-dock-item[aria-current="page"]:not(:has(.sc-pill)) { background: var(--inverse); }
+/* The current item's pill, which slides from item to item (Rail.tsx, Dock.tsx). Icons sit above it. */
+.sc-pill { position: absolute; inset: 0; border-radius: var(--radius-pill); background: var(--inverse); }
+.sc-dock-item > svg, .sc-rail-ico > svg { position: relative; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
-.sc-dock-compose { width: var(--dock-height); height: var(--dock-height); border-radius: var(--radius-pill); border: 0; background: var(--inverse); color: var(--on-inverse); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); cursor: pointer; }
+.sc-rail-ico .sc-dot { top: 5px; right: 6px; }
+.sc-rail-item[aria-current="page"] .sc-dot, .sc-dock-item[aria-current="page"] .sc-dot { background: var(--on-inverse); box-shadow: 0 0 0 2px var(--inverse); }
+/* An item reached from a notification: highlighted briefly, then back to normal. */
+.sc-arrived { animation: sc-arrived 2.4s ease-out; }
+@keyframes sc-arrived { from { background: var(--hover); } to { background: transparent; } }
+.sc-dock-compose { width: var(--dock-height); height: var(--dock-height); border-radius: var(--radius-pill); border: 0; background: var(--inverse); color: var(--on-inverse); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); cursor: pointer; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 
 /* Rail (tablet/desktop) */
 .sc-rail { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-2); width: 220px; }
@@ -797,8 +847,9 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-rail-item { display: flex; align-items: center; gap: var(--space-3); height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-pill); color: var(--ink); text-decoration: none; font: 400 15px/20px var(--font-sans); }
 .sc-rail-item:hover { background: var(--hover); }
 .sc-rail-item[aria-current="page"] { font-weight: 600; }
-.sc-rail-item[aria-current="page"] .sc-rail-ico { background: var(--inverse); color: var(--on-inverse); }
-.sc-rail-ico { width: 36px; height: 36px; margin-inline-start: -8px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; }
+.sc-rail-item[aria-current="page"] .sc-rail-ico { color: var(--on-inverse); transition-delay: 60ms; }
+.sc-rail-item[aria-current="page"] .sc-rail-ico:not(:has(.sc-pill)) { background: var(--inverse); }
+.sc-rail-ico { position: relative; width: 36px; height: 36px; margin-inline-start: -8px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; transition: color 120ms var(--ease); }
 
 /* Avatar */
 .sc-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--avatar-md); height: var(--avatar-md); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
@@ -807,7 +858,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-avatar-community { border-radius: var(--radius-sm); background: var(--inverse); color: var(--on-inverse); box-shadow: none; font-family: var(--font-display); }
 
 /* Chip */
-.sc-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font: 500 13px/16px var(--font-sans); border: 0; cursor: pointer; }
+.sc-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font: 500 13px/16px var(--font-sans); border: 0; cursor: pointer; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-chip:hover { box-shadow: inset 0 0 0 999px var(--hover); }
 .sc-chip[aria-pressed="true"] { background: var(--inverse); color: var(--on-inverse); }
 .sc-chip-outline { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -820,7 +871,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-kbd { font: 500 11px/16px var(--font-mono); color: var(--ink-subtle); padding: 0 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
 
 /* Post */
-.sc-feed { max-width: var(--feed-width); background: var(--bg); }
+.sc-feed { position: relative; max-width: var(--feed-width); background: var(--bg); }
 .sc-post { display: flex; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--line); position: relative; }
 .sc-post-main { flex: 1; min-width: 0; }
 .sc-post-head { display: flex; align-items: baseline; gap: var(--space-1); flex-wrap: wrap; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
@@ -831,7 +882,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-post-body { font: 400 15px/22px var(--font-sans); margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
 .sc-post-body code { font: 400 13px/20px var(--font-mono); background: var(--surface-sunken); padding: 1px 5px; border-radius: 6px; }
 .sc-actions { display: flex; gap: var(--space-6); margin-top: var(--space-2); margin-inline-start: -10px; }
-.sc-action { display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 10px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-subtle); font: 400 13px/16px var(--font-sans); cursor: pointer; }
+.sc-action { display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 10px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-subtle); font: 400 13px/16px var(--font-sans); cursor: pointer; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
 .sc-action:hover { background: var(--hover); color: var(--ink); }
 .sc-action[aria-pressed="true"] { color: var(--ink); }
 .sc-action[aria-pressed="true"] .sc-icon { fill: currentColor; }
@@ -860,8 +911,30 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-composer-bar .sc-grow { flex: 1; }
 .sc-composer-count { font: 400 12px/16px var(--font-mono); color: var(--ink-subtle); margin-inline-end: var(--space-2); }
 
-/* Skeleton */
-.sc-skel { background: var(--surface-sunken); border-radius: var(--radius-pill); height: 12px; }
+/* Skeleton. Placeholders fade in after a beat, so quick loads don't flash them. */
+.sc-skel { background: var(--surface-sunken); border-radius: var(--radius-pill); height: 12px; animation: sc-fade-in 240ms var(--ease) 150ms both; }
+@keyframes sc-fade-in { from { opacity: 0; } }
+
+/* Press: what you tap sinks a little, and springs back on the snappy spring when you let go. */
+@media (prefers-reduced-motion: no-preference) {
+  .sc-btn:not([disabled]):active, .sc-iconbtn:active, .sc-chip:active, .sc-action:not(:disabled):active, .sc-dock-compose:active, .sc-tab:active .sc-tab-label { transform: scale(.96); transition-duration: 80ms; transition-timing-function: var(--ease); }
+  .sc-rail-item:active .sc-rail-ico > svg, .sc-dock-item:active > svg { transform: scale(.86); transition-duration: 80ms; transition-timing-function: var(--ease); }
+}
+
+/* Page changes (React's <ViewTransition> in AppShell.tsx). The new page rises in on the
+   smooth spring as the old one fades. Everything else switches at once, so the rail's and
+   dock's pills slide on the live page, and clicks reach the new page straight away. */
+::view-transition { pointer-events: none; }
+:root:not(.sc-theme-reveal)::view-transition-old(root) { display: none; }
+:root:not(.sc-theme-reveal)::view-transition-new(root) { animation: none; }
+::view-transition-old(.sc-page-out) { animation: sc-fade-out 120ms var(--ease) both; }
+::view-transition-new(.sc-page-in) { animation: sc-page-in var(--spring-smooth-duration) var(--spring-smooth) both; }
+@keyframes sc-fade-out { to { opacity: 0; } }
+@keyframes sc-page-in { from { opacity: 0; transform: translateY(12px); } }
+/* Opening a post from a list: the row grows into the post page (PostItem.tsx). */
+::view-transition-group(.sc-morph) { animation-duration: var(--spring-smooth-duration); animation-timing-function: var(--spring-smooth); }
+/* Switching theme: the new one spreads out in a circle from the switch (ThemeSwitch.tsx). */
+.sc-theme-reveal::view-transition-old(root), .sc-theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* Cursor */
 /* Set on <html> by cursor.js while the custom cursor shows; !important beats cursor: pointer on controls. */
@@ -1400,6 +1473,7 @@ Save each block as the file named in its heading. The wordmark is already conver
 - Brand: OpenCircle's strict black and white, pill controls and floating dock.
 - Layout: X and Threads, a single column with hairline-separated posts.
 - Cursor: plud's pill-shaped cursor label.
+- Motion: Apple's interface springs, set by how long they look and how much they bounce.
 
 - Real usage may show the need for a third, high-contrast theme.
 - Reputation and badge visuals wait until the reputation rules (architecture section 8.5) are final.

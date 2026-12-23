@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -8,6 +10,7 @@ import { FormError, TextArea, TextField, fieldErrors } from "../../components/ui
 import { Menu, type MenuItem } from "../../components/ui/Menu";
 import { ConfirmDialog } from "../../components/ui/Modal";
 import { api, ApiError } from "../../lib/api";
+import { useArrive, useArriving } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
 import { ReportDialog, type ReportTarget } from "../moderation/ReportDialog";
@@ -28,6 +31,8 @@ export function QuestionPage() {
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   });
   useScrollToHash(question.isSuccess);
+  const arriving = useArriving(question.dataUpdatedAt);
+  const arrive = useArrive();
 
   if (question.isPending) return <PostSkeleton />;
   if (question.isError) {
@@ -67,9 +72,15 @@ export function QuestionPage() {
           {t("questions.answerTitle", { count: answerCount })}
         </h2>
         {!q.answers.length && <p className="text-body px-4 py-6 text-ink-muted">{t("questions.noAnswers")}</p>}
-        {q.answers.map((a) => (
-          <AnswerBlock key={a.id} answer={a} question={q} queryKey={key} signedIn={signedIn} />
-        ))}
+        <div className="relative">
+          <AnimatePresence initial={arriving} mode="popLayout">
+            {q.answers.map((a, index) => (
+              <m.div key={a.id} {...arrive(index)}>
+                <AnswerBlock answer={a} question={q} queryKey={key} signedIn={signedIn} />
+              </m.div>
+            ))}
+          </AnimatePresence>
+        </div>
       </section>
       {signedIn ? (
         <AnswerForm questionId={q.id} queryKey={key} />

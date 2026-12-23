@@ -1,12 +1,15 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { Avatar } from "../../components/ui/Avatar";
 import { FormError } from "../../components/ui/form";
 import { Tabs } from "../../components/ui/Tabs";
 import { api } from "../../lib/api";
+import { useArrive, useArriving } from "../../lib/motion";
 import { CommunityRow } from "../communities/CommunityRow";
 import { PostItem } from "../posts/PostItem";
 import { PostSkeleton } from "../posts/PostList";
@@ -89,6 +92,7 @@ function Results({ q, kind, onSeeAll }: { q: string; kind: Kind; onSeeAll: (kind
     initialPageParam: "",
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
+  const arriving = useArriving(results.dataUpdatedAt);
 
   if (results.isPending) return <PostSkeleton />;
   if (results.isError) {
@@ -135,7 +139,7 @@ function Results({ q, kind, onSeeAll }: { q: string; kind: Kind; onSeeAll: (kind
                 </button>
               )}
             </div>
-            <SectionItems name={name} items={merged} />
+            <SectionItems name={name} items={merged} arriving={arriving} />
           </section>
         ) : null,
       )}
@@ -150,17 +154,45 @@ function Results({ q, kind, onSeeAll }: { q: string; kind: Kind; onSeeAll: (kind
   );
 }
 
-function SectionItems({ name, items }: { name: Section; items: Merged }) {
-  if (name === "posts") return <div className="sc-feed max-w-none">{items.posts.map((p) => <PostItem key={p.id} post={p} />)}</div>;
-  if (name === "questions") return <ul>{items.questions.map((q) => <QuestionRow key={q.id} question={q} />)}</ul>;
-  if (name === "people") return <ul>{items.people.map((p) => <PersonRow key={p.username} person={p} />)}</ul>;
-  return <ul>{items.communities.map((c) => <CommunityRow key={c.slug} community={c} className="px-4" />)}</ul>;
+/** One section's results, which rise in as they arrive (lib/motion.ts, arrive). */
+function SectionItems({ name, items, arriving }: { name: Section; items: Merged; arriving: boolean }) {
+  const arrive = useArrive();
+  const presence = (children: ReactNode) => (
+    <AnimatePresence initial={arriving} mode="popLayout">
+      {children}
+    </AnimatePresence>
+  );
+  if (name === "posts") {
+    return (
+      <div className="sc-feed max-w-none">
+        {presence(
+          items.posts.map((p, index) => (
+            <m.div key={p.id} {...arrive(index)}>
+              <PostItem post={p} />
+            </m.div>
+          )),
+        )}
+      </div>
+    );
+  }
+  if (name === "questions") {
+    return <ul className="relative">{presence(items.questions.map((q, index) => <QuestionRow key={q.id} question={q} index={index} />))}</ul>;
+  }
+  if (name === "people") {
+    return <ul className="relative">{presence(items.people.map((p, index) => <PersonRow key={p.username} person={p} index={index} />))}</ul>;
+  }
+  return (
+    <ul className="relative">
+      {presence(items.communities.map((c, index) => <CommunityRow key={c.slug} community={c} className="px-4" index={index} />))}
+    </ul>
+  );
 }
 
-function PersonRow({ person: p }: { person: Person }) {
+function PersonRow({ person: p, index }: { person: Person; index: number }) {
+  const arrive = useArrive();
   const name = p.display_name ?? p.username;
   return (
-    <li className="flex items-center gap-3 border-b border-line px-4 py-3">
+    <m.li className="flex items-center gap-3 border-b border-line px-4 py-3" {...arrive(index)}>
       <Avatar name={name} />
       <div className="min-w-0 flex-1">
         <Link className="sc-name hover:underline" to={`/u/${p.username}`}>
@@ -171,6 +203,6 @@ function PersonRow({ person: p }: { person: Person }) {
           {p.institution && ` · ${p.institution}`}
         </p>
       </div>
-    </li>
+    </m.li>
   );
 }

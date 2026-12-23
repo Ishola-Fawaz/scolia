@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, ViewTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { useSession } from "../../features/auth/session";
@@ -49,7 +49,11 @@ export function AppShell() {
           )}
         </header>
         <main id="content" ref={main} tabIndex={-1} className="pb-28 outline-none sm:pb-8">
-          <Outlet />
+          {/* Moving to another page glides the new one in (components.css, Page changes).
+              Keyed by path, so a new search or tab on the same page doesn't animate. */}
+          <ViewTransition key={pathname} default="none" enter="sc-page-in" exit="sc-page-out">
+            <Outlet />
+          </ViewTransition>
         </main>
       </div>
       {/* Search, trending communities and suggested questions go here. */}

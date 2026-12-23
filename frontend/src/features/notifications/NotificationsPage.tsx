@@ -1,4 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
@@ -6,6 +8,7 @@ import { Avatar } from "../../components/ui/Avatar";
 import { CheckField, FormError } from "../../components/ui/form";
 import { Tabs } from "../../components/ui/Tabs";
 import { api } from "../../lib/api";
+import { useArrive, useArriving } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
 import type { Notification, NotificationPage, Preferences } from "./types";
@@ -46,7 +49,8 @@ function Activity({ userId }: { userId: string }) {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     staleTime: 0,
   });
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = list.data?.pages.flatMap((page) => page.items.map((item, index) => ({ ...item, index }))) ?? [];
+  const arriving = useArriving(list.dataUpdatedAt);
   const newest = items[0]?.created_at;
   const unread = items.some((item) => !item.read);
 
@@ -75,10 +79,12 @@ function Activity({ userId }: { userId: string }) {
   if (!items.length) return <p className="text-body px-4 py-8 text-ink-muted">{t("notifications.empty")}</p>;
   return (
     <>
-      <ul>
-        {items.map((item) => (
-          <NotificationItem key={item.id} item={item} />
-        ))}
+      <ul className="relative">
+        <AnimatePresence initial={arriving} mode="popLayout">
+          {items.map((item) => (
+            <NotificationItem key={item.id} item={item} index={item.index} />
+          ))}
+        </AnimatePresence>
       </ul>
       {list.hasNextPage && (
         <div className="flex justify-center p-4">
@@ -103,11 +109,12 @@ export function notificationLink(item: Notification): string {
   return `/p/${item.post_id}${item.comment_id ? `#comment-${item.comment_id}` : ""}`;
 }
 
-function NotificationItem({ item }: { item: Notification }) {
+function NotificationItem({ item, index }: { item: Notification; index: number }) {
+  const arrive = useArrive();
   const { t, i18n } = useTranslation();
   const name = item.actor.display_name ?? item.actor.username;
   return (
-    <li className="border-b border-line">
+    <m.li className="border-b border-line" {...arrive(index)}>
       <Link to={notificationLink(item)} className="flex gap-3 px-4 py-3 hover:bg-hover" data-cursor="link">
         <Avatar name={name} size="sm" />
         <div className="min-w-0 flex-1">
@@ -131,7 +138,7 @@ function NotificationItem({ item }: { item: Notification }) {
           </span>
         )}
       </Link>
-    </li>
+    </m.li>
   );
 }
 
