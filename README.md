@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** the first version is complete, and a staging setup for Render and Neon is ready ([deployment guide](docs/DEPLOYMENT.md)). All eight stages so far are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
+**Status:** stages 1 to 8 of 10 are built, tested and running on staging: Render and Neon, with real email through Resend ([deployment guide](docs/DEPLOYMENT.md)). Every push to `main` deploys once CI passes, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
 
 ## What works
 
@@ -93,7 +93,7 @@ The full reasoning is in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Motion |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Data | PostgreSQL |
-| Staging | Render (one container), Neon (PostgreSQL), any SMTP provider |
+| Staging | Render (one container), Neon (PostgreSQL), Resend over SMTP (any provider works) |
 | Quality | Pytest, Ruff, Vitest, ESLint, GitHub Actions |
 
 ### Folders
@@ -203,10 +203,12 @@ Backend tests need PostgreSQL. They use the database in `DATABASE_URL` if its na
 These are needed before Scolia is opened to the public ([blueprint section 10](docs/ARCHITECTURE.md)):
 
 - **Policies:** publish the Terms of Service and Privacy Policy, and have them reviewed by a lawyer. Sign-ups currently record acceptance of draft versions (`2026-12-draft`).
-- **Email:** set up the production sender domain and provider. Sending over SMTP is built ([deployment guide](docs/DEPLOYMENT.md)).
+- **Email:** staging already sends from the project's own domain through Resend. Check that the provider's plan allows enough emails for the expected sign-ups.
 - **Moderation:** add the copyright notice process.
 - **Data protection:** the Privacy Policy must explain account deletion: erasure after 30 days, and questions and answers kept as "Deleted account" ([ADR 4](docs/adr/0004-account-deletion.md)).
-- **Hosting:** production hosting, a domain, HTTPS, backups and monitoring.
+- **Hosting:** the domain and HTTPS are in place. Production still needs a service that doesn't sleep (Render's free plan sleeps after 15 minutes without visitors), automated backups with a tested restore, and monitoring with alerts.
+
+The full checklist, including security, accessibility and load testing, is stage 10 of the [roadmap](docs/ROADMAP.md#10-beta-and-release).
 
 ## Documentation
 
