@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.markdown import render
 from app.modules.communities.models import Community
-from app.modules.communities.service import for_posting
+from app.modules.communities.service import for_posting, moderated_by
 from app.modules.communities.service import ref as community_ref
 from app.modules.follows.service import blocked_either_way, hidden_ids
 from app.modules.notifications.service import notify
@@ -71,9 +71,11 @@ def _votes(db: Session, model, key, ids: list[uuid.UUID], viewer: User | None) -
 
 def to_out(db: Session, questions: list[Question], viewer: User | None) -> list[QuestionOut]:
     votes = _votes(db, QuestionVote, QuestionVote.question_id, [q.id for q in questions], viewer)
+    moderated = moderated_by(db, viewer)
     out = []
     for q in questions:
         shown = q.status == "published"
+        own = viewer is not None and q.author_id == viewer.id
         out.append(
             QuestionOut(
                 id=q.id,
@@ -90,7 +92,8 @@ def to_out(db: Session, questions: list[Question], viewer: User | None) -> list[
                 edited_at=q.edited_at,
                 viewer=ContentViewer(
                     vote=votes.get(q.id, 0),
-                    own=viewer is not None and q.author_id == viewer.id,
+                    own=own,
+                    moderate=shown and not own and q.community_id in moderated,
                 ),
             )
         )
@@ -165,7 +168,11 @@ def answers_out(db: Session, question: Question, viewer: User | None) -> list[An
     if viewer is not None:
         hidden = set(db.scalars(hidden_ids(viewer.id)))
     votes = _votes(db, AnswerVote, AnswerVote.answer_id, [a.id for a in answers], viewer)
-    out = [answer_out(a, viewer, hidden, votes.get(a.id, 0), question) for a in answers]
+    moderates = question.community_id in moderated_by(db, viewer)
+    out = [
+        answer_out(a, viewer, hidden, votes.get(a.id, 0), question, moderates=moderates)
+        for a in answers
+    ]
     # The accepted answer goes first, then the rest by score.
     out.sort(key=lambda a: not a.accepted)
     return out
@@ -177,6 +184,8 @@ def answer_out(
     hidden: set[uuid.UUID],
     vote: int,
     question: Question,
+    *,
+    moderates: bool = False,
 ) -> AnswerOut:
     status = answer.status
     if status == "published" and (answer.author_id in hidden or answer.author.status != "active"):
@@ -196,6 +205,7 @@ def answer_out(
         viewer=ContentViewer(
             vote=vote if shown else 0,
             own=shown and viewer is not None and answer.author_id == viewer.id,
+            moderate=shown and moderates and answer.author_id != viewer.id,
         ),
     )
 
@@ -354,6 +364,37 @@ def _unvote(db: Session, kind: str, target, user: User) -> None:
     if old is not None:
         target.score -= old
         reputation.revoke(db, kind, target.id, kinds=VOTE_KINDS[kind], actor_id=user.id)
+
+
+def reinstate(db: Session, target: Question | Answer) -> None:
+    """Undo a removal's effects: its votes earn reputation again, and an answer counts again.
+
+    An answer's acceptance isn't given back; the asker can accept it again.
+    """
+    kind = "question" if isinstance(target, Question) else "answer"
+    model, key = (
+        (QuestionVote, QuestionVote.question_id)
+        if kind == "question"
+        else (AnswerVote, AnswerVote.answer_id)
+    )
+    up, down = VOTE_KINDS[kind]
+    for voter, value in db.execute(select(model.user_id, model.value).where(key == target.id)):
+        reputation.award(db, target.author_id, up if value > 0 else down, kind, target.id, voter)
+    if isinstance(target, Answer):
+        _count_answers(db, target.question_id, 1)
+
+
+def withdraw_votes(db: Session, user: User) -> None:
+    """Take back every vote someone cast, as if they'd undone each (when erasing them)."""
+    for kind, model, key, target_model in (
+        ("question", QuestionVote, QuestionVote.question_id, Question),
+        ("answer", AnswerVote, AnswerVote.answer_id, Answer),
+    ):
+        targets = db.scalars(
+            select(target_model).join(model, key == target_model.id).where(model.user_id == user.id)
+        ).unique()
+        for target in list(targets):
+            _unvote(db, kind, target, user)
 
 
 def vote(db: Session, kind: str, target_id: uuid.UUID, user: User, value: int) -> VoteOut:

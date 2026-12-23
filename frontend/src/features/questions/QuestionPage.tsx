@@ -15,7 +15,9 @@ import { api, ApiError } from "../../lib/api";
 import { useArrive, useArriving } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
+import { RemoveDialog } from "../moderation/NoteDialog";
 import { ReportDialog, type ReportTarget } from "../moderation/ReportDialog";
+import { AuthorName, useAuthorName } from "../posts/Author";
 import { PostSkeleton } from "../posts/PostList";
 import type { Author } from "../posts/types";
 import { BODY_MAX, TITLE_MAX, type Answer, type QuestionDetail, type VoteResult } from "./types";
@@ -101,9 +103,7 @@ function Byline({ author, created, edited }: { author: Author; created: string; 
   const { t, i18n } = useTranslation();
   return (
     <p className="text-meta text-ink-muted">
-      <Link className="sc-name hover:underline" to={`/u/${author.username}`}>
-        {author.display_name ?? author.username}
-      </Link>{" "}
+      <AuthorName className="sc-name" author={author} />{" "}
       · <time dateTime={created} title={new Date(created).toLocaleString(i18n.language)}>{shortTime(created, Date.now(), i18n.language)}</time>
       {edited && ` · ${t("questions.edited")}`}
     </p>
@@ -186,6 +186,7 @@ function QuestionBlock({ question: q, queryKey, signedIn }: { question: Question
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [moderating, setModerating] = useState(false);
   const remove = useMutation({
     mutationFn: () => api(`/questions/${q.id}`, { method: "DELETE" }),
     onSuccess: () => {
@@ -199,7 +200,12 @@ function QuestionBlock({ question: q, queryKey, signedIn }: { question: Question
         { label: t("questions.delete"), onSelect: () => setConfirming(true), danger: true },
       ]
     : signedIn
-      ? [{ label: t("questions.report"), onSelect: () => setReporting(true) }]
+      ? [
+          { label: t("questions.report"), onSelect: () => setReporting(true) },
+          ...(q.viewer.moderate && q.community
+            ? [{ label: t("moderation.remove.action"), onSelect: () => setModerating(true), danger: true }]
+            : []),
+        ]
       : [];
   return (
     <article className="flex gap-3 border-b border-line px-4 py-5" aria-labelledby="question-title">
@@ -249,6 +255,20 @@ function QuestionBlock({ question: q, queryKey, signedIn }: { question: Question
       </AnimatePresence>
       <AnimatePresence>
         {reporting && <ReportDialog key="report" target={{ target_type: "question", target_id: q.id }} onClose={() => setReporting(false)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {moderating && q.community && (
+          <RemoveDialog
+            key="moderate"
+            community={q.community.slug}
+            target={{ target_type: "question", target_id: q.id }}
+            onRemoved={() => {
+              void queryClient.invalidateQueries({ queryKey: ["questions"] });
+              void queryClient.invalidateQueries({ queryKey });
+            }}
+            onClose={() => setModerating(false)}
+          />
+        )}
       </AnimatePresence>
     </article>
   );
@@ -309,6 +329,8 @@ function AnswerBlock({
   const [body, setBody] = useState(a.body);
   const [confirming, setConfirming] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  const [moderating, setModerating] = useState(false);
+  const nameOf = useAuthorName();
   // The check draws itself when the answer is accepted while you watch, not when the page opens.
   const [wasAccepted, setWasAccepted] = useState(a.accepted);
   const [justAccepted, setJustAccepted] = useState(false);
@@ -350,14 +372,19 @@ function AnswerBlock({
         { label: t("questions.delete"), onSelect: () => setConfirming(true), danger: true },
       ]
     : signedIn
-      ? [{ label: t("questions.report"), onSelect: () => setReporting({ target_type: "answer", target_id: a.id }) }]
+      ? [
+          { label: t("questions.report"), onSelect: () => setReporting({ target_type: "answer", target_id: a.id }) },
+          ...(a.viewer.moderate && q.community
+            ? [{ label: t("moderation.remove.action"), onSelect: () => setModerating(true), danger: true }]
+            : []),
+        ]
       : [];
   return (
     <article
       id={`answer-${a.id}`}
       tabIndex={-1}
       className={`flex gap-3 border-b border-line px-4 py-5 outline-none transition-colors duration-300 ${a.accepted ? "bg-accepted-soft/40" : ""}`}
-      aria-label={t("questions.answeredBy", { name: a.author.display_name ?? a.author.username })}
+      aria-label={t("questions.answeredBy", { name: nameOf(a.author) })}
     >
       <VoteControl
         path={`/answers/${a.id}/vote`}
@@ -432,6 +459,17 @@ function AnswerBlock({
       </AnimatePresence>
       <AnimatePresence>
         {reporting && <ReportDialog key="report" target={reporting} onClose={() => setReporting(null)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {moderating && q.community && (
+          <RemoveDialog
+            key="moderate"
+            community={q.community.slug}
+            target={{ target_type: "answer", target_id: a.id }}
+            onRemoved={refresh}
+            onClose={() => setModerating(false)}
+          />
+        )}
       </AnimatePresence>
     </article>
   );

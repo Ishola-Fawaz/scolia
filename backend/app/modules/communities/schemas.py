@@ -41,6 +41,16 @@ class CommunityViewer(BaseModel):
 
 class CommunityOut(CommunityRef):
     description: str
+    rules: str = ""
     member_count: int
     created_at: datetime
     viewer: CommunityViewer
+
+
+class RulesIn(BaseModel):
+    rules: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+
+
+class ModeratorOut(BaseModel):
+    username: str
+    display_name: str | None

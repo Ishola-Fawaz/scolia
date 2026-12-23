@@ -14,6 +14,8 @@ class Community(Base):
     slug: Mapped[str] = mapped_column(String(40), unique=True)
     name: Mapped[str] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Written by its moderators, shown on its page.
+    rules: Mapped[str] = mapped_column(String(2000), default="", server_default="")
     symbol: Mapped[str] = mapped_column(String(2))  # one letter or symbol for the avatar
     member_count: Mapped[int] = mapped_column(default=0, server_default="0")
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(

@@ -6,6 +6,8 @@ export type Session = {
   user: { id: string; email: string; email_verified: boolean; role: "member" | "moderator" | "admin" };
   profile: Profile | null;
   csrf_token: string;
+  /** Signing in cancelled the account's deletion. */
+  reopened?: boolean;
 };
 
 export const SESSION_KEY = ["session"];

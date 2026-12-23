@@ -1,4 +1,9 @@
-export type Author = { username: string; display_name: string | null };
+export type Author = {
+  username: string;
+  display_name: string | null;
+  /** An erased account's: shown as "Deleted account", with no link to a profile. */
+  deleted?: boolean;
+};
 
 export type CommunityRef = { slug: string; name: string; symbol: string };
 
@@ -13,7 +18,8 @@ export type Post = {
   edited_at: string | null;
   comment_count: number;
   insightful_count: number;
-  viewer: { insightful: boolean; bookmarked: boolean; own: boolean };
+  /** moderate: the viewer moderates the post's community, so can remove it. */
+  viewer: { insightful: boolean; bookmarked: boolean; own: boolean; moderate?: boolean };
 };
 
 export type PostPage = { items: Post[]; next_cursor: string | null };
@@ -30,6 +36,7 @@ export type Comment = {
   created_at: string;
   edited_at: string | null;
   own: boolean;
+  moderate?: boolean;
 };
 
 export const MAX_LENGTH = 2000;

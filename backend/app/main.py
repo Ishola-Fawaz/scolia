@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import add_request_logging, configure_logging
 from app.core.web import SecurityHeaders, mount_web_app
+from app.modules.accounts.router import router as accounts_router
 from app.modules.auth.router import router as auth_router
 from app.modules.communities.router import router as communities_router
 from app.modules.follows.router import router as follows_router
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(health.router)
     api.include_router(auth_router)
+    api.include_router(accounts_router)
     api.include_router(profiles_router)
     api.include_router(follows_router)
     api.include_router(posts_router)

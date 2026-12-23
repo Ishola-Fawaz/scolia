@@ -13,7 +13,9 @@ import { api, ApiError } from "../../lib/api";
 import { useArrive } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
+import { RemoveDialog } from "../moderation/NoteDialog";
 import { ReportDialog } from "../moderation/ReportDialog";
+import { useAuthorName } from "./Author";
 import { PostItem } from "./PostItem";
 import { PostSkeleton } from "./PostList";
 import { MAX_LENGTH, type Comment, type Post } from "./types";
@@ -22,6 +24,7 @@ export function PostPage() {
   const { t } = useTranslation();
   const { postId = "" } = useParams();
   const { data: session } = useSession();
+  const nameOf = useAuthorName();
   const post = useQuery({
     queryKey: ["post", postId],
     queryFn: () => api<Post>(`/posts/${postId}`),
@@ -61,7 +64,7 @@ export function PostPage() {
   }
   return (
     <div>
-      <h1 className="sr-only">{t("post.title", { name: post.data.author.display_name ?? post.data.author.username })}</h1>
+      <h1 className="sr-only">{t("post.title", { name: nameOf(post.data.author) })}</h1>
       <PostItem key={post.data.id} post={post.data} full />
       {canReply && (
         <div className="border-b border-line p-4">
@@ -78,7 +81,7 @@ export function PostPage() {
         {comments.isSuccess && !comments.data.length && (
           <p className="text-body px-4 py-6 text-ink-muted">{canReply ? t("comments.emptyCanReply") : t("comments.empty")}</p>
         )}
-        <Thread parentId={null} childrenOf={children} canReply={canReply} postId={postId} />
+        <Thread parentId={null} childrenOf={children} canReply={canReply} postId={postId} community={post.data.community?.slug ?? null} />
       </section>
     </div>
   );
@@ -89,11 +92,13 @@ function Thread({
   childrenOf,
   canReply,
   postId,
+  community,
 }: {
   parentId: string | null;
   childrenOf: Map<string | null, Comment[]>;
   canReply: boolean;
   postId: string;
+  community: string | null;
 }) {
   const arrive = useArrive();
   const list = childrenOf.get(parentId) ?? [];
@@ -104,8 +109,8 @@ function Thread({
       <AnimatePresence initial={false} mode="popLayout">
         {list.map((comment, index) => (
           <m.li key={comment.id} {...arrive(index)}>
-            <CommentItem comment={comment} canReply={canReply && comment.depth < 2} postId={postId} />
-            <Thread parentId={comment.id} childrenOf={childrenOf} canReply={canReply} postId={postId} />
+            <CommentItem comment={comment} canReply={canReply && comment.depth < 2} postId={postId} community={community} />
+            <Thread parentId={comment.id} childrenOf={childrenOf} canReply={canReply} postId={postId} community={community} />
           </m.li>
         ))}
       </AnimatePresence>
@@ -113,12 +118,23 @@ function Thread({
   );
 }
 
-function CommentItem({ comment, canReply, postId }: { comment: Comment; canReply: boolean; postId: string }) {
+function CommentItem({
+  comment,
+  canReply,
+  postId,
+  community,
+}: {
+  comment: Comment;
+  canReply: boolean;
+  postId: string;
+  /** The post's community, whose moderators can remove the reply. */
+  community: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const [replying, setReplying] = useState(false);
-  const [dialog, setDialog] = useState<"delete" | "report" | null>(null);
+  const [dialog, setDialog] = useState<"delete" | "report" | "moderate" | null>(null);
   const remove = useMutation({
     mutationFn: () => api(`/comments/${comment.id}`, { method: "DELETE" }),
     onSuccess: () => {
@@ -136,7 +152,12 @@ function CommentItem({ comment, canReply, postId }: { comment: Comment; canReply
     ? []
     : comment.own
       ? [{ label: t("post.delete"), onSelect: () => setDialog("delete"), danger: true }]
-      : [{ label: t("post.report"), onSelect: () => setDialog("report") }];
+      : [
+          { label: t("post.report"), onSelect: () => setDialog("report") },
+          ...(comment.moderate && community
+            ? [{ label: t("moderation.remove.action"), onSelect: () => setDialog("moderate"), danger: true }]
+            : []),
+        ];
 
   return (
     <div id={`comment-${comment.id}`} tabIndex={-1} className="flex gap-3 px-4 py-3 outline-none">
@@ -186,6 +207,20 @@ function CommentItem({ comment, canReply, postId }: { comment: Comment; canReply
       <AnimatePresence>
         {dialog === "report" && (
           <ReportDialog key="report" target={{ target_type: "comment", target_id: comment.id }} onClose={() => setDialog(null)} />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {dialog === "moderate" && community && (
+          <RemoveDialog
+            key="moderate"
+            community={community}
+            target={{ target_type: "comment", target_id: comment.id }}
+            onRemoved={() => {
+              void queryClient.invalidateQueries({ queryKey: ["comments", postId] });
+              void queryClient.invalidateQueries({ queryKey: ["post", postId] });
+            }}
+            onClose={() => setDialog(null)}
+          />
         )}
       </AnimatePresence>
     </div>

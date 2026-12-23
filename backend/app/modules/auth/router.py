@@ -35,7 +35,7 @@ def _ip(request: Request) -> str:
     return client_ip(request)
 
 
-def session_out(session: AuthSession) -> SessionOut:
+def session_out(session: AuthSession, *, reopened: bool = False) -> SessionOut:
     user = session.user
     return SessionOut(
         user=AccountOut(
@@ -46,6 +46,7 @@ def session_out(session: AuthSession) -> SessionOut:
         ),
         profile=ProfileOut.from_model(user.profile) if user.profile else None,
         csrf_token=session.csrf_token,
+        reopened=reopened,
     )
 
 
@@ -99,7 +100,7 @@ def login(
 ):
     limit(f"login:{_ip(request)}", 30, 15 * 60)
     limit(f"login:{data.email}", 10, 15 * 60)
-    user = service.authenticate(db, data.email, data.password)
+    user, reopened = service.authenticate(db, data.email, data.password)
     if user.email_verified_at is None:
         service.send_verification(db, user)  # queued and committed, so it survives the error
         raise AppError(
@@ -109,7 +110,7 @@ def login(
         )
     token, session = service.start_session(db, user, old)
     _set_cookie(response, token)
-    return session_out(session)
+    return session_out(session, reopened=reopened)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

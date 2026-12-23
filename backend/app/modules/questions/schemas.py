@@ -37,6 +37,7 @@ class AcceptIn(BaseModel):
 class ContentViewer(BaseModel):
     vote: int = 0  # 1, -1 or 0
     own: bool = False
+    moderate: bool = False  # the viewer moderates its community, so can remove it
 
 
 class QuestionOut(BaseModel):

@@ -124,6 +124,9 @@ export function ProfilePage() {
             <Link className="sc-btn sc-btn-outline sc-btn-sm" to="/profile/edit" data-cursor="link">
               {t("profile.edit")}
             </Link>
+            <Link className="sc-btn sc-btn-quiet sc-btn-sm" to="/account" data-cursor="link">
+              {t("account.title")}
+            </Link>
             <button
               className="sc-btn sc-btn-quiet sc-btn-sm"
               type="button"

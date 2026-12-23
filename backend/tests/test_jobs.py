@@ -208,6 +208,7 @@ def test_clean_up_removes_only_old_records() -> None:
         "jobs": 2,
         "rate_limit_hits": 1,
         "notifications": 1,
+        "accounts_erased": 0,
     }
     assert maintenance.run() == dict.fromkeys(removed, 0)
 

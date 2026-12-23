@@ -34,12 +34,15 @@ class CommentEdit(BaseModel):
 class AuthorOut(BaseModel):
     username: str
     display_name: str | None
+    # An erased account's: show "Deleted account", with no link to a profile.
+    deleted: bool = False
 
 
 class PostViewer(BaseModel):
     insightful: bool = False
     bookmarked: bool = False
     own: bool = False
+    moderate: bool = False  # the viewer moderates its community, so can remove it
 
 
 class PostOut(BaseModel):
@@ -73,6 +76,7 @@ class CommentOut(BaseModel):
     created_at: datetime
     edited_at: datetime | None
     own: bool
+    moderate: bool = False
 
 
 class ReactionOut(BaseModel):

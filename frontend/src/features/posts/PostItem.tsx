@@ -15,7 +15,9 @@ import { api } from "../../lib/api";
 import { spring, useMotionReady } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
+import { RemoveDialog } from "../moderation/NoteDialog";
 import { ReportDialog } from "../moderation/ReportDialog";
+import { AuthorName, useAuthorName } from "./Author";
 import { MAX_LENGTH, type Post } from "./types";
 
 /** One post as a row, not a card (DESIGN_SYSTEM.md, Post). */
@@ -34,7 +36,7 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.body);
   const [current, setCurrent] = useState(post);
-  const [dialog, setDialog] = useState<"delete" | "report" | null>(null);
+  const [dialog, setDialog] = useState<"delete" | "report" | "moderate" | null>(null);
   const [expanded, setExpanded] = useState(full);
   const [clamped, setClamped] = useState(false);
   const [notice, setNotice] = useState("");
@@ -42,6 +44,7 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
   const [leaving, setLeaving] = useState<"folding" | "gone" | null>(null);
   const [shown, setShown] = useState(post);
   const ready = useMotionReady();
+  const nameOf = useAuthorName();
   const body = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -107,7 +110,7 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
   }
 
   if (current.status === "deleted" || leaving === "gone") return null;
-  const name = current.author.display_name ?? current.author.username;
+  const name = nameOf(current.author);
   const link = `/p/${post.id}`;
   const removed = current.status === "removed";
   const items: MenuItem[] = !member
@@ -119,7 +122,13 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
             { label: t("post.edit"), onSelect: () => setEditing(true) },
             { label: t("post.delete"), onSelect: () => setDialog("delete"), danger: true },
           ]
-      : [{ label: t("post.report"), onSelect: () => setDialog("report") }];
+      : [
+          { label: t("post.report"), onSelect: () => setDialog("report") },
+          // A community's moderators can remove what's posted in it.
+          ...(current.viewer.moderate && !removed && current.community
+            ? [{ label: t("moderation.remove.action"), onSelect: () => setDialog("moderate"), danger: true }]
+            : []),
+        ];
 
   const share = async () => {
     const url = new URL(link, window.location.origin).toString();
@@ -151,16 +160,18 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
 
   const article = (
     <article className="sc-post" data-cursor={full ? undefined : "label"} data-cursor-label={full ? undefined : t("post.open")}>
-      <Link to={`/u/${current.author.username}`} tabIndex={-1} aria-hidden>
+      {current.author.deleted ? (
         <Avatar name={name} />
-      </Link>
+      ) : (
+        <Link to={`/u/${current.author.username}`} tabIndex={-1} aria-hidden>
+          <Avatar name={name} />
+        </Link>
+      )}
       <div className="sc-post-main">
         <div className="flex items-start justify-between gap-2">
           <div className="sc-post-head">
-            <Link className="sc-name hover:underline" to={`/u/${current.author.username}`}>
-              {name}
-            </Link>
-            <span>@{current.author.username}</span>
+            <AuthorName className="sc-name" author={current.author} />
+            {!current.author.deleted && <span>@{current.author.username}</span>}
             <span aria-hidden>·</span>
             <Link to={link} className="hover:underline" onClick={open}>
               <time className="sc-time" dateTime={current.created_at} title={new Date(current.created_at).toLocaleString(i18n.language)}>
@@ -304,6 +315,22 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
       </AnimatePresence>
       <AnimatePresence>
         {dialog === "report" && <ReportDialog key="report" target={{ target_type: "post", target_id: post.id }} onClose={() => setDialog(null)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {dialog === "moderate" && current.community && (
+          <RemoveDialog
+            key="moderate"
+            community={current.community.slug}
+            target={{ target_type: "post", target_id: post.id }}
+            onRemoved={() => {
+              setCurrent({ ...current, status: "removed", body: "", body_html: "" });
+              refresh();
+              void queryClient.invalidateQueries({ queryKey: ["community-posts"] });
+              void queryClient.invalidateQueries({ queryKey: ["post", post.id] });
+            }}
+            onClose={() => setDialog(null)}
+          />
+        )}
       </AnimatePresence>
     </article>
   );

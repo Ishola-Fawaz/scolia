@@ -7,7 +7,10 @@ import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
 import { ProfileFormPage } from "../features/profiles/ProfileFormPage";
 import { MyProfileRedirect, ProfilePage } from "../features/profiles/ProfilePage";
 import { NotFoundPage } from "./NotFoundPage";
+import { AccountPage } from "../features/accounts/AccountPage";
+import { DecisionPage } from "../features/moderation/DecisionPage";
 import { ModerationPage } from "../features/moderation/ModerationPage";
+import { SuspensionAppealPage } from "../features/moderation/SuspensionAppealPage";
 import { BookmarksPage } from "../features/posts/BookmarksPage";
 import { ComposePage } from "../features/posts/ComposePage";
 import { HomePage } from "../features/posts/HomePage";
@@ -39,6 +42,9 @@ export const routes: RouteObject[] = [
       { path: "p/:postId", element: <PostPage /> },
       { path: "bookmarks", element: <BookmarksPage /> },
       { path: "moderation", element: <ModerationPage /> },
+      { path: "decisions/:actionId", element: <DecisionPage /> },
+      { path: "appeal", element: <SuspensionAppealPage /> },
+      { path: "account", element: <AccountPage /> },
       { path: "sign-in", element: <SignInPage /> },
       { path: "join", element: <JoinPage /> },
       { path: "verify-email", element: <VerifyEmailPage /> },

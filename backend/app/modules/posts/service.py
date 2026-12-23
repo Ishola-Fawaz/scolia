@@ -11,7 +11,7 @@ from app.core import pagination
 from app.core.exceptions import AppError
 from app.core.markdown import render
 from app.modules.bookmarks.models import Bookmark
-from app.modules.communities.service import for_posting
+from app.modules.communities.service import for_posting, moderated_by
 from app.modules.communities.service import ref as community_ref
 from app.modules.follows.models import Follow
 from app.modules.follows.service import blocked_either_way, hidden_ids
@@ -19,7 +19,7 @@ from app.modules.notifications.service import notify
 from app.modules.posts.models import Comment, Post
 from app.modules.posts.schemas import AuthorOut, CommentOut, PostOut, PostPage, PostViewer
 from app.modules.reactions.models import Reaction
-from app.modules.users.models import User
+from app.modules.users.models import DELETED_ACCOUNT_ID, User
 
 PAGE_SIZE = 20
 NOT_FOUND = AppError(404, "not_found", "This post doesn't exist or was deleted.")
@@ -30,6 +30,8 @@ def _now() -> datetime:
 
 
 def author_out(user: User) -> AuthorOut:
+    if user.id == DELETED_ACCOUNT_ID:
+        return AuthorOut(username=user.profile.username, display_name=None, deleted=True)
     return AuthorOut(username=user.profile.username, display_name=user.profile.display_name)
 
 
@@ -62,9 +64,11 @@ def to_out(db: Session, posts: list[Post], viewer: User | None) -> list[PostOut]
                 )
             )
         )
+    moderated = moderated_by(db, viewer)
     out = []
     for post in posts:
         shown = post.status == "published"
+        own = viewer is not None and post.author_id == viewer.id
         out.append(
             PostOut(
                 id=post.id,
@@ -80,7 +84,8 @@ def to_out(db: Session, posts: list[Post], viewer: User | None) -> list[PostOut]
                 viewer=PostViewer(
                     insightful=post.id in reacted,
                     bookmarked=post.id in saved,
-                    own=viewer is not None and post.author_id == viewer.id,
+                    own=own,
+                    moderate=shown and not own and post.community_id in moderated,
                 ),
             )
         )
@@ -243,6 +248,7 @@ def list_comments(db: Session, post: Post, viewer: User | None) -> list[CommentO
     hidden: set[uuid.UUID] = set()
     if viewer is not None:
         hidden = set(db.scalars(hidden_ids(viewer.id)))
+    moderates = post.community_id is not None and post.community_id in moderated_by(db, viewer)
     out = []
     for c in comments:
         status = c.status
@@ -262,6 +268,7 @@ def list_comments(db: Session, post: Post, viewer: User | None) -> list[CommentO
                 created_at=c.created_at,
                 edited_at=c.edited_at,
                 own=shown and viewer is not None and c.author_id == viewer.id,
+                moderate=shown and moderates and c.author_id != viewer.id,
             )
         )
     return out

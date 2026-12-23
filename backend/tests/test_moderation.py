@@ -82,3 +82,51 @@ def test_dismissing_keeps_content(app, outbox) -> None:
     assert TestClient(app).get(f"/api/v1/posts/{pid}").json()["status"] == "published"
     again = mod.post(f"/api/v1/moderation/reports/{rid}/resolve", json={"action": "remove"})
     assert again.status_code == 404
+
+
+def test_an_underage_account_is_closed_and_erased(app, outbox) -> None:
+    kid, bea, mod = (member(app, outbox, n) for n in ("kid", "bea", "mod"))
+    make_moderator("mod")
+    qid = kid.post("/api/v1/questions", json={"title": "Help with homework?", "body": "Please"})
+    pid = kid.post("/api/v1/posts", json={"body": "I'm 12"}).json()["id"]
+
+    # Only an account can be reported as under 16.
+    post_report = bea.post(
+        "/api/v1/reports", json={"target_type": "post", "target_id": pid, "reason": "underage"}
+    )
+    assert post_report.status_code == 422
+    underage = {"target_type": "user", "username": "kid", "reason": "underage"}
+    assert bea.post("/api/v1/reports", json=underage).status_code == 202
+    [item] = mod.get("/api/v1/moderation/reports").json()
+    assert item["reason"] == "underage" and item["target_type"] == "user"
+
+    closed = mod.post(f"/api/v1/moderation/reports/{item['id']}/resolve", json={"action": "close"})
+    assert closed.status_code == 204
+    assert kid.get("/api/v1/auth/session").status_code == 401
+    login = {"email": "kid@example.com", "password": "correct horse battery"}
+    assert TestClient(app).post("/api/v1/auth/login", json=login).status_code == 401
+    assert TestClient(app).get("/api/v1/profiles/kid").status_code == 404
+    question = TestClient(app).get(f"/api/v1/questions/{qid.json()['id']}").json()
+    assert question["author"]["deleted"] is True
+    log = mod.get("/api/v1/moderation/log").json()["items"]
+    assert log[0]["action"] == "close" and log[0]["report_reason"] == "underage"
+    assert log[0]["target_summary"] == "Erased account"
+
+
+def test_closing_is_only_for_underage_reports_about_members(app, outbox) -> None:
+    ada, bea, mod, mod2 = (member(app, outbox, n) for n in ("ada", "bea", "mod", "mod2"))
+    make_moderator("mod")
+    make_moderator("mod2")
+    bea.post("/api/v1/reports", json={"target_type": "user", "username": "ada", "reason": "spam"})
+    rid = mod.get("/api/v1/moderation/reports").json()[0]["id"]
+    wrong = mod.post(f"/api/v1/moderation/reports/{rid}/resolve", json={"action": "close"})
+    assert wrong.status_code == 422
+    mod.post(f"/api/v1/moderation/reports/{rid}/resolve", json={"action": "dismiss"})
+
+    bea.post(
+        "/api/v1/reports", json={"target_type": "user", "username": "mod2", "reason": "underage"}
+    )
+    rid = mod.get("/api/v1/moderation/reports").json()[0]["id"]
+    refused = mod.post(f"/api/v1/moderation/reports/{rid}/resolve", json={"action": "close"})
+    assert refused.status_code == 403
+    assert TestClient(app).get("/api/v1/profiles/mod2").status_code == 200

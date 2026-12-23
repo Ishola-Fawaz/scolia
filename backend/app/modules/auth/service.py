@@ -19,7 +19,13 @@ from app.core.security import (
 from app.integrations.email import send_email
 from app.jobs.queue import Retry, enqueue, task
 from app.modules.auth.schemas import RegisterIn
-from app.modules.users.models import AccountToken, AuthSession, PolicyAcceptance, User
+from app.modules.users.models import (
+    DELETED_ACCOUNT_ID,
+    AccountToken,
+    AuthSession,
+    PolicyAcceptance,
+    User,
+)
 
 VERIFY_EMAIL = "verify_email"
 RESET_PASSWORD = "reset_password"  # noqa: S105 (a token purpose, not a password)
@@ -34,7 +40,7 @@ def _now() -> datetime:
 
 
 def _find_user(db: Session, email: str) -> User | None:
-    return db.scalar(select(User).where(User.email == email))
+    return db.scalar(select(User).where(User.email == email, User.id != DELETED_ACCOUNT_ID))
 
 
 def _issue_token(db: Session, user: User, purpose: str) -> str:
@@ -122,7 +128,9 @@ def _use_token(db: Session, token: str, purpose: str) -> User:
         raise INVALID_LINK
     record.used_at = _now()
     user = db.get(User, record.user_id)
-    if user is None or user.status != "active":
+    # A closed account can still reset its password, to sign in and keep the account.
+    allowed = ("active", "closed") if purpose == RESET_PASSWORD else ("active",)
+    if user is None or user.status not in allowed:
         raise INVALID_LINK
     return user
 
@@ -134,17 +142,27 @@ def verify_email(db: Session, token: str) -> User:
     return user
 
 
-def authenticate(db: Session, email: str, password: str) -> User:
-    """Check the password. The caller handles accounts whose email isn't verified yet."""
+def authenticate(db: Session, email: str, password: str) -> tuple[User, bool]:
+    """Check the password, and say whether signing in reopened a closed account.
+
+    The caller handles accounts whose email isn't verified yet.
+    """
     user = _find_user(db, email)
     if not verify_password(user.password_hash if user else None, password) or user is None:
         raise AppError(401, "invalid_credentials", "That email and password don't match.")
+    reopened = user.status == "closed"
+    if reopened:  # Signing in within 30 days cancels the deletion (accounts/service.py).
+        user.status, user.deletion_requested_at = "active", None
     if user.status != "active":
-        raise AppError(403, "account_suspended", "This account is suspended. Contact support.")
+        raise AppError(
+            403,
+            "account_suspended",
+            "This account is suspended. You can appeal if you think it's a mistake.",
+        )
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
     db.commit()
-    return user
+    return user, reopened
 
 
 def send_verification(db: Session, user: User) -> None:
@@ -175,7 +193,7 @@ def end_session(db: Session, session: AuthSession) -> None:
 
 def request_password_reset(db: Session, email: str) -> None:
     user = _find_user(db, email)
-    if user is None or user.status != "active":
+    if user is None or user.status not in ("active", "closed"):
         return
     enqueue(db, "auth.reset_password", user_id=str(user.id))
     db.commit()
@@ -235,8 +253,8 @@ def deliver_already_registered(db: Session, user_id: str) -> None:
 
 @task("auth.reset_password")
 def deliver_password_reset(db: Session, user_id: str) -> None:
-    user = _active_user(db, user_id)
-    if user is None:
+    user = db.get(User, uuid.UUID(user_id))
+    if user is None or user.status not in ("active", "closed"):
         return
     link = _link("/reset-password", _issue_token(db, user, RESET_PASSWORD))
     db.commit()
@@ -246,4 +264,22 @@ def deliver_password_reset(db: Session, user_id: str) -> None:
         f"Open this link to choose a new password:\n\n{link}\n\n"
         "It works for 1 hour. If you didn't ask for this, ignore this email; "
         "your password hasn't changed.",
+    )
+
+
+@task("auth.account_closed")
+def deliver_account_closed(db: Session, user_id: str) -> None:
+    user = db.get(User, uuid.UUID(user_id))
+    if user is None or user.status != "closed" or user.deletion_requested_at is None:
+        return  # erased already, or reopened
+    erase_on = user.deletion_requested_at + timedelta(days=30)
+    day = f"{erase_on.day} {erase_on:%B %Y}"
+    _deliver(
+        user.email,
+        "Your Scolia account will be deleted",
+        f"You deleted your Scolia account. It's hidden now, and on {day} it and everything "
+        "about you will be erased for good. Questions and answers you wrote will stay, "
+        'shown as "Deleted account".\n\n'
+        f"Changed your mind, or wasn't this you? Sign in before then to keep your account:\n\n"
+        f"{get_settings().frontend_url.rstrip('/')}/sign-in\n",
     )

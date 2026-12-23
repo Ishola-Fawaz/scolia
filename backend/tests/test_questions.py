@@ -39,7 +39,8 @@ def test_ask_validates_and_renders(app, outbox) -> None:
     assert ada.post("/api/v1/questions", json=short).status_code == 422
     q = ask(ada)
     assert "<em>closed</em>" in q["body_html"] and q["answers"] == []
-    assert q["viewer"] == {"vote": 0, "own": True} and q["community"] is None
+    assert q["viewer"] == {"vote": 0, "own": True, "moderate": False}
+    assert q["community"] is None
 
 
 def test_answer_vote_accept_and_reputation(app, outbox) -> None:

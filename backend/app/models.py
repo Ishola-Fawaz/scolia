@@ -5,7 +5,7 @@ from app.jobs.models import Job
 from app.modules.bookmarks.models import Bookmark
 from app.modules.communities.models import Community, CommunityMember
 from app.modules.follows.models import Block, Follow
-from app.modules.moderation.models import ModerationAction, Report
+from app.modules.moderation.models import Appeal, ModerationAction, Report
 from app.modules.notifications.models import Notification, NotificationPreference
 from app.modules.posts.models import Comment, Post
 from app.modules.profiles.models import Interest, Profile, profile_interests
@@ -17,6 +17,7 @@ from app.modules.users.models import AccountToken, AuthSession, PolicyAcceptance
 __all__ = [
     "Answer",
     "AnswerVote",
+    "Appeal",
     "Community",
     "CommunityMember",
     "Question",

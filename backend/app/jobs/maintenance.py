@@ -26,10 +26,12 @@ def run_if_due() -> None:
 
 
 def run() -> dict[str, int]:
-    """Delete expired sessions and links, old jobs, rate-limit records and notifications."""
+    """Delete expired sessions and links, old jobs, rate-limit records and notifications, and
+    erase accounts closed more than 30 days ago."""
     # Imported here: the models import modules that queue jobs.
     from app.core.rate_limit import RateLimitHit  # noqa: PLC0415
     from app.jobs.models import Job  # noqa: PLC0415
+    from app.modules.accounts.service import erase_due  # noqa: PLC0415
     from app.modules.notifications.models import Notification  # noqa: PLC0415
     from app.modules.users.models import AccountToken, AuthSession  # noqa: PLC0415
 
@@ -56,5 +58,7 @@ def run() -> dict[str, int]:
             for name, statement in deletions.items()
         }
         db.commit()
+        # Each erasure is its own transaction, so one that fails can't undo the rest.
+        removed["accounts_erased"] = erase_due(db)
     logger.info("clean-up", extra={"context": removed})
     return removed

@@ -126,7 +126,8 @@
     "cancel": "Cancel",
     "close": "Close",
     "retry": "Try again",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "deletedAccount": "Deleted account"
   },
   "feed": {
     "label": "Feed",
@@ -217,12 +218,21 @@
       "harassment": "Harassment or abuse",
       "off_topic": "Not academic",
       "misinformation": "Misleading information",
-      "other": "Something else"
+      "other": "Something else",
+      "underage": "Under 16, too young for Scolia"
     }
   },
   "moderation": {
-    "intro": "Open reports, oldest first. One decision closes every report about the same thing.",
-    "empty": "No open reports.",
+    "intro": {
+      "reports": "Open reports, oldest first. One decision closes every report about the same thing.",
+      "appeals": "Appeals against decisions, oldest first. Someone other than the moderator who decided reviews each one.",
+      "log": "Every decision, newest first, with its appeal if there was one."
+    },
+    "empty": {
+      "reports": "No open reports.",
+      "appeals": "No open appeals.",
+      "log": "No decisions yet."
+    },
     "view": "View in context",
     "count_one": "{{count}} report",
     "count_other": "{{count}} reports",
@@ -236,13 +246,75 @@
     "actions": {
       "remove": "Remove content",
       "suspend": "Suspend account",
+      "close": "Close account",
       "dismiss": "Dismiss"
     },
     "confirm": {
       "remove": "Remove this content?",
-      "suspend": "Suspend this account?"
+      "suspend": "Suspend this account?",
+      "close": "Close this account?",
+      "dismiss": "Dismiss this report?"
     },
-    "confirmBody": "The author won't be told yet: notifications and appeals come in a later release."
+    "confirmBody": {
+      "remove": "It's hidden for everyone. The author is told, without your name, and can appeal.",
+      "suspend": "They're signed out and can't sign in. They're told, without your name, and can appeal.",
+      "close": "Someone under 16 can't hold a Scolia account. It's closed and erased at once, and its questions and answers stay as “Deleted account”. This can't be undone.",
+      "dismiss": "It stays up, and every report about it closes."
+    },
+    "tabsLabel": "Moderation",
+    "tabs": {
+      "reports": "Reports",
+      "appeals": "Appeals",
+      "log": "Log"
+    },
+    "note": "Note for the member (optional)",
+    "noteLabel": "Note:",
+    "remove": {
+      "action": "Remove",
+      "title": {
+        "post": "Remove this post?",
+        "comment": "Remove this reply?",
+        "question": "Remove this question?",
+        "answer": "Remove this answer?"
+      },
+      "body": "It's hidden for breaking the community's rules. The author is told, without your name, and can appeal to Scolia's moderators.",
+      "submit": "Remove"
+    },
+    "appeals": {
+      "says": "appeals:",
+      "own": "You made this decision, so another moderator should review the appeal.",
+      "overturn": "Overturn",
+      "uphold": "Uphold",
+      "confirm": {
+        "overturned": "Overturn this decision?",
+        "upheld": "Uphold this decision?"
+      },
+      "confirmBody": {
+        "overturned": "The content comes back, or the account is unsuspended. The member is told.",
+        "upheld": "The decision stands. The member is told."
+      }
+    },
+    "log": {
+      "filter": "Show",
+      "all": "All decisions",
+      "formerModerator": "Former moderator",
+      "reported": "reported for {{reason}}",
+      "action": {
+        "remove": "Removed",
+        "dismiss": "Dismissed",
+        "suspend": "Suspended",
+        "close": "Closed account",
+        "restore": "Restored",
+        "unsuspend": "Unsuspended",
+        "add_moderator": "Made a moderator",
+        "remove_moderator": "No longer a moderator"
+      },
+      "appeal": {
+        "open": "Appealed: waiting for review",
+        "upheld": "Appealed: upheld",
+        "overturned": "Appealed: overturned"
+      }
+    }
   },
   "communities": {
     "title": "Communities",
@@ -279,7 +351,27 @@
     "posts": "Posts",
     "questions": "Questions",
     "noPosts": "No posts here yet.",
-    "ask": "Ask here"
+    "ask": "Ask here",
+    "about": "About",
+    "rules": {
+      "title": "Rules",
+      "none": "No rules yet.",
+      "edit": "Edit rules",
+      "editTitle": "Community rules",
+      "hint": "Everyone sees these on the About tab. Moderators remove posts that break them.",
+      "save": "Save rules"
+    },
+    "moderators": {
+      "title": "Moderators",
+      "hint": "They remove what breaks the rules. Only members can be moderators.",
+      "add": "Add a moderator",
+      "placeholder": "Username",
+      "addSubmit": "Add",
+      "remove": "Remove",
+      "standDown": "Stand down",
+      "confirmTitle": "Remove @{{username}} as a moderator?",
+      "confirmBody": "They stay a member. A moderator can make them one again."
+    }
   },
   "questions": {
     "title": "Questions",
@@ -379,16 +471,74 @@
       "comment_reply": "<strong>{{name}}</strong> replied to you",
       "answer": "<strong>{{name}}</strong> answered your question",
       "answer_accepted": "<strong>{{name}}</strong> accepted your answer",
-      "follow": "<strong>{{name}}</strong> started following you"
+      "follow": "<strong>{{name}}</strong> started following you",
+      "content_removed": "A moderator removed your {{what}}. See why, or appeal.",
+      "appeal_upheld": "Your appeal was reviewed: the decision stands.",
+      "appeal_overturned": "Your appeal succeeded: the decision was reversed."
     },
     "settings": {
       "title": "Show me",
-      "hint": "Turn off anything you'd rather not hear about. It stops new notifications of that kind.",
+      "hint": "Turn off anything you'd rather not hear about. It stops new notifications of that kind. Moderators' decisions about your posts are always shown.",
       "replies": "Replies to my posts and replies",
       "answers": "Answers to my questions",
       "accepted": "When my answer is accepted",
       "follows": "New followers",
       "saved": "Saved."
+    },
+    "target": {
+      "post": "post",
+      "comment": "reply",
+      "question": "question",
+      "answer": "answer",
+      "user": "account"
     }
+  },
+  "account": {
+    "title": "Account",
+    "export": {
+      "title": "Your data",
+      "body": "Download a copy of everything Scolia holds about you, as one JSON file: your profile, posts, replies, questions, answers, votes, follows, reports and appeals.",
+      "action": "Download your data"
+    },
+    "delete": {
+      "title": "Delete your account",
+      "body": "Your account closes at once and you're signed out everywhere. After 30 days it's erased for good, with your profile, posts, replies, follows and votes. Questions and answers you wrote stay, shown as “Deleted account”, so other people's threads stay whole. Sign in within 30 days to keep your account.",
+      "action": "Delete account",
+      "confirmTitle": "Delete your account?",
+      "confirmBody": "Enter your password to confirm. You can change your mind by signing in within 30 days.",
+      "submit": "Delete account",
+      "done": "Your account is closed. It will be erased on {{date}}. Sign in before then to keep it."
+    },
+    "reopened": "Welcome back. Your account won't be deleted."
+  },
+  "decision": {
+    "title": {
+      "remove": "Your {{what}} was removed",
+      "suspend": "Your account was suspended"
+    },
+    "byCommunity": "Decided by the moderators of {{community}} on {{date}}",
+    "byScolia": "Decided by Scolia's moderators on {{date}}",
+    "why": "Why",
+    "noNote": "The moderator didn't add a note.",
+    "noLongerApplies": "This decision no longer applies.",
+    "appealTitle": "Appeal this decision",
+    "appealHint": "Say why you think it's a mistake. A moderator who didn't make the decision will review it. You can appeal once.",
+    "reason": "Why should this be looked at again?",
+    "submit": "Send appeal",
+    "yourAppeal": "Your appeal",
+    "status": {
+      "open": "Waiting for review. A moderator who didn't make the decision will look at it.",
+      "upheld": "Reviewed: the decision stands.",
+      "overturned": "Reviewed: the decision was reversed."
+    },
+    "reviewerNote": "Reviewer's note:",
+    "missingTitle": "Decision not found",
+    "missingBody": "The link may be wrong, or the decision is about someone else."
+  },
+  "appealSuspension": {
+    "title": "Appeal a suspension",
+    "intro": "Say why you think the suspension is a mistake. A moderator who didn't make the decision will review it. Your email and password show the appeal is yours.",
+    "sent": "Thanks. A moderator will review your appeal. Try signing in again later.",
+    "link": "Appeal this suspension"
   }
 }

@@ -9,6 +9,7 @@ import { api } from "../../lib/api";
 import { useArrive, useArriving } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { PostSkeleton } from "../posts/PostList";
+import { AuthorName } from "../posts/Author";
 import type { Question, QuestionPage } from "./types";
 
 export function QuestionList({ queryKey, path, empty }: { queryKey: unknown[]; path: string; empty: string }) {
@@ -58,7 +59,6 @@ export function QuestionList({ queryKey, path, empty }: { queryKey: unknown[]; p
 export function QuestionRow({ question: q, index = 0 }: { question: Question; index?: number }) {
   const arrive = useArrive();
   const { t, i18n } = useTranslation();
-  const name = q.author.display_name ?? q.author.username;
   return (
     <m.li className="flex gap-4 border-b border-line px-4 py-4" {...arrive(index)}>
       <div className="text-meta flex w-24 shrink-0 flex-col items-end gap-1 font-mono whitespace-nowrap text-ink-muted">
@@ -85,9 +85,7 @@ export function QuestionRow({ question: q, index = 0 }: { question: Question; in
               ·{" "}
             </>
           )}
-          <Link className="hover:underline" to={`/u/${q.author.username}`}>
-            {name}
-          </Link>{" "}
+          <AuthorName author={q.author} />{" "}
           · <time dateTime={q.created_at}>{shortTime(q.created_at, Date.now(), i18n.language)}</time>
         </p>
       </div>

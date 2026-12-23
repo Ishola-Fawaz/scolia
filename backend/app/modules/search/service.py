@@ -21,7 +21,7 @@ from app.modules.profiles.models import Profile
 from app.modules.questions import service as questions
 from app.modules.questions.models import Question
 from app.modules.search.schemas import PersonOut, SearchOut
-from app.modules.users.models import User
+from app.modules.users.models import DELETED_ACCOUNT_ID, User
 
 PREVIEW = 5  # per type, when searching everything
 PAGE_SIZE = 20  # when searching one type
@@ -58,6 +58,7 @@ def _people(db: Session, q: str, viewer: User | None, offset: int, size: int) ->
         .join(User, User.id == Profile.user_id)
         .where(
             User.status == "active",
+            User.id != DELETED_ACCOUNT_ID,
             or_(
                 Profile.username.ilike(pattern),
                 Profile.display_name.ilike(pattern),

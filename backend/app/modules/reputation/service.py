@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.modules.reputation.models import ReputationEvent, UserReputation
+from app.modules.users.models import DELETED_ACCOUNT_ID
 
 POINTS = {
     "answer_accepted": 15,
@@ -41,6 +42,8 @@ def award(
     source_id: uuid.UUID,
     actor_id: uuid.UUID | None,
 ) -> None:
+    if user_id == DELETED_ACCOUNT_ID:
+        return  # an erased account's questions and answers earn nothing
     points = POINTS[kind]
     db.add(
         ReputationEvent(

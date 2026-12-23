@@ -3,7 +3,7 @@ from fastapi import APIRouter, status
 from app.core.rate_limit import limit
 from app.modules.auth.dependencies import Db, Member, OptionalSession
 from app.modules.communities import service
-from app.modules.communities.schemas import CommunityIn, CommunityOut
+from app.modules.communities.schemas import CommunityIn, CommunityOut, ModeratorOut, RulesIn
 from app.modules.posts import service as posts
 from app.modules.posts.models import Post
 from app.modules.posts.schemas import PostPage
@@ -42,6 +42,28 @@ def join(slug: str, user: Member, db: Db) -> CommunityOut:
 @router.delete("/communities/{slug}/membership")
 def leave(slug: str, user: Member, db: Db) -> CommunityOut:
     return service.to_out(db, [service.leave(db, user, slug)], user)[0]
+
+
+@router.put("/communities/{slug}/rules")
+def set_rules(slug: str, data: RulesIn, user: Member, db: Db) -> CommunityOut:
+    return service.to_out(db, [service.set_rules(db, user, slug, data.rules)], user)[0]
+
+
+@router.get("/communities/{slug}/moderators")
+def moderators(slug: str, db: Db) -> list[ModeratorOut]:
+    return service.moderators(db, slug)
+
+
+@router.put("/communities/{slug}/moderators/{username}")
+def add_moderator(slug: str, username: str, user: Member, db: Db) -> list[ModeratorOut]:
+    limit(f"moderators:{user.id}", 60, 3600)
+    return service.set_moderator(db, user, slug, username, on=True)
+
+
+@router.delete("/communities/{slug}/moderators/{username}")
+def remove_moderator(slug: str, username: str, user: Member, db: Db) -> list[ModeratorOut]:
+    limit(f"moderators:{user.id}", 60, 3600)
+    return service.set_moderator(db, user, slug, username, on=False)
 
 
 @router.get("/communities/{slug}/posts")

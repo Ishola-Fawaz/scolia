@@ -74,3 +74,5 @@ class SessionOut(BaseModel):
     user: AccountOut
     profile: ProfileOut | None
     csrf_token: str
+    # Signing in reopened an account its owner had deleted.
+    reopened: bool = False

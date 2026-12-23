@@ -9,17 +9,18 @@ import { useSession } from "../auth/session";
 import { Composer } from "../posts/Composer";
 import { PostList, PostSkeleton } from "../posts/PostList";
 import { QuestionList } from "../questions/QuestionList";
+import { CommunityAbout } from "./CommunityAbout";
 import { JoinButton } from "./JoinButton";
 import type { Community } from "./types";
 
-const TABS = ["posts", "questions"] as const;
+const TABS = ["posts", "questions", "about"] as const;
 
 export function CommunityPage() {
   const { t } = useTranslation();
   const { slug = "" } = useParams();
   const { data: session } = useSession();
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "questions" ? "questions" : "posts";
+  const tab = TABS.find((name) => name === params.get("tab")) ?? "posts";
   const community = useQuery({
     queryKey: ["community", slug],
     queryFn: () => api<Community>(`/communities/${slug}`),
@@ -79,7 +80,7 @@ export function CommunityPage() {
           )}
         </div>
       </header>
-      {session?.profile && !member && (
+      {session?.profile && !member && tab !== "about" && (
         <div className="px-4 pt-4">
           <Notice>{t("communities.joinToPost")}</Notice>
         </div>
@@ -94,8 +95,10 @@ export function CommunityPage() {
             )}
             <PostList queryKey={["community-posts", c.slug]} path={`/communities/${c.slug}/posts`} empty={t("communities.noPosts")} />
           </>
-        ) : (
+        ) : tab === "questions" ? (
           <QuestionList queryKey={["questions", "community", c.slug]} path={`/questions?community=${c.slug}`} empty={t("questions.empty.newest")} />
+        ) : (
+          <CommunityAbout community={c} />
         )}
       </div>
     </div>

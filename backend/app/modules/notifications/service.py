@@ -16,13 +16,14 @@ from sqlalchemy.orm import Session, aliased
 
 from app.core import pagination
 from app.modules.follows.models import Block
+from app.modules.moderation.models import ModerationAction
 from app.modules.notifications.models import Notification, NotificationPreference
 from app.modules.notifications.schemas import NotificationOut, NotificationPage, Preferences
 from app.modules.posts.models import Comment, Post
 from app.modules.posts.schemas import AuthorOut
 from app.modules.profiles.models import Profile
 from app.modules.questions.models import Answer, Question
-from app.modules.users.models import User
+from app.modules.users.models import DELETED_ACCOUNT_ID, User
 
 PAGE_SIZE = 20
 EXCERPT_LENGTH = 140
@@ -58,7 +59,7 @@ def notify(
     answer_id: uuid.UUID | None = None,
 ) -> None:
     """Add a notification to the caller's transaction, unless the recipient wouldn't want it."""
-    if recipient_id == actor_id:
+    if recipient_id in (actor_id, DELETED_ACCOUNT_ID):
         return
     if db.scalar(select(_blocked_either_way(recipient_id, actor_id))):
         return
@@ -91,6 +92,14 @@ def notify(
     )
 
 
+def notify_moderation(
+    db: Session, *, recipient_id: uuid.UUID, kind: str, action_id: uuid.UUID
+) -> None:
+    """A moderation notice, in the caller's transaction: always sent, and from no one by name."""
+    if recipient_id != DELETED_ACCOUNT_ID:
+        db.add(Notification(recipient_id=recipient_id, kind=kind, action_id=action_id))
+
+
 def forget_between(db: Session, a: uuid.UUID, b: uuid.UUID) -> None:
     """Delete notifications between two people, as when one blocks the other."""
     db.execute(
@@ -109,17 +118,24 @@ def _visible(user: User) -> Select:
     actor = aliased(User)
     return (
         select(
-            Notification, Profile.username, Profile.display_name, Comment.body_html, Question.title
+            Notification,
+            Profile.username,
+            Profile.display_name,
+            Comment.body_html,
+            Question.title,
+            ModerationAction.target_type,
         )
-        .join(actor, actor.id == Notification.actor_id)
-        .join(Profile, Profile.user_id == Notification.actor_id)
+        # Moderation notices have no actor.
+        .outerjoin(actor, actor.id == Notification.actor_id)
+        .outerjoin(Profile, Profile.user_id == Notification.actor_id)
+        .outerjoin(ModerationAction, ModerationAction.id == Notification.action_id)
         .outerjoin(Post, Post.id == Notification.post_id)
         .outerjoin(Comment, Comment.id == Notification.comment_id)
         .outerjoin(Question, Question.id == Notification.question_id)
         .outerjoin(Answer, Answer.id == Notification.answer_id)
         .where(
             Notification.recipient_id == user.id,
-            actor.status == "active",
+            or_(Notification.actor_id.is_(None), actor.status == "active"),
             ~_blocked_either_way(user.id, Notification.actor_id),
             or_(Notification.post_id.is_(None), Post.status == "published"),
             # A reply on someone's post can't reach a person that post's author has blocked.
@@ -143,10 +159,11 @@ def _excerpt(body_html: str | None) -> str | None:
 
 def _out(
     found: Notification,
-    username: str,
+    username: str | None,
     display_name: str | None,
     reply_html: str | None,
     question_title: str | None,
+    target_type: str | None,
 ) -> NotificationOut:
     replying = found.kind in ("post_reply", "comment_reply")
     return NotificationOut(
@@ -154,12 +171,14 @@ def _out(
         kind=found.kind,
         created_at=found.created_at,
         read=found.read_at is not None,
-        actor=AuthorOut(username=username, display_name=display_name),
+        actor=AuthorOut(username=username, display_name=display_name) if username else None,
         post_id=found.post_id,
         comment_id=found.comment_id,
         question_id=found.question_id,
         answer_id=found.answer_id,
         excerpt=_excerpt(reply_html) if replying else question_title,
+        action_id=found.action_id,
+        target_type=target_type,
     )
 
 

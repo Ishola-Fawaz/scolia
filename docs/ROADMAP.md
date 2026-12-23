@@ -1,6 +1,6 @@
 # Roadmap
 
-Stages 1 to 7 are complete: foundation, accounts, the social core, communities with questions and answers, search, a staging environment, and notifications with background jobs. The [README](../README.md#what-works) lists what works today. This document plans the remaining work, up to a public launch.
+Stages 1 to 8 are complete: foundation, accounts, the social core, communities with questions and answers, search, a staging environment, notifications with background jobs, and trust and safety. The [README](../README.md#what-works) lists what works today. This document plans the remaining work, up to a public launch.
 
 The order follows dependencies. The resource library comes after background workers and the trust and safety tools, because it needs both.
 
@@ -8,7 +8,7 @@ The order follows dependencies. The resource library comes after background work
 | --- | --- | --- |
 | 6. Staging readiness (done) | Real email, correct visitor addresses behind a proxy, deployment setup, migrations on deploy, a deployment guide | Two testers can sign up on staging with real emails and complete the full journey |
 | 7. Background jobs and notifications (done) | A job queue and worker, queued email with retries, in-app notifications, shared rate limits | Notifications arrive reliably, and sign-up emails retry if the provider fails |
-| 8. Trust and safety | Appeals, community moderator tools, underage reports, account export and deletion, an audit view | Every moderation decision can be appealed and traced, and members can export or delete their data |
+| 8. Trust and safety (done) | Appeals, community moderator tools, underage reports, account export and deletion, an audit view | Every moderation decision can be appealed and traced, and members can export or delete their data |
 | 9. Resource library | File storage, uploads, quotas, malware scanning, sandboxed previews, downloads, resource search, copyright takedowns | Members can share and download files safely, and a takedown can be carried out end to end |
 | 10. Beta and release | Security, accessibility and load testing, published policies, production deployment, monitoring, incident procedures | The release checklist passes and the policies are live |
 
@@ -32,13 +32,15 @@ Staging runs on Render and Neon. The [deployment guide](DEPLOYMENT.md) covers se
 - **Rate limits** are counted in PostgreSQL, so they hold across restarts and API processes.
 - **Hourly clean-up** of expired sessions and links, finished jobs, old rate-limit records and notifications read more than six months ago.
 
-## 8. Trust and safety
+## 8. Trust and safety (done)
 
-- Appeals against moderation decisions, with the outcome recorded.
-- Tools for community moderators to remove content in their own community, and community rules.
-- Reporting a suspected underage account, and closing it ([blueprint 10.2](ARCHITECTURE.md)).
-- Self-service account export and deletion, as GDPR and Nigeria's Data Protection Act require ([blueprint 10.1](ARCHITECTURE.md)).
-- A moderation audit view built on the existing action log.
+- **Appeals.** When a moderator removes something or suspends an account, its owner is told, without the moderator being named, and sees what was decided and why. They can appeal once while the decision stands. A suspended member can't sign in, so they appeal with their email and password at `/appeal`.
+- **Someone else reviews each appeal**: never the moderator who decided, unless they're an admin and no other moderator could. Overturning brings the content back with its reputation, or lifts the suspension. The outcome stays on record.
+- **Community moderators.** A community's creator is its first moderator. Its moderators write its rules, shown on its About tab, choose other members as moderators, and remove posts, replies, questions and answers in it from each one's menu. Scolia's moderators can do the same in any community. Appeals against a community's decisions go to Scolia's moderators.
+- **Underage accounts** can be reported as under 16. Closing one erases it at once ([blueprint 10.2](ARCHITECTURE.md)).
+- **Export and deletion** from the account page, as GDPR and Nigeria's Data Protection Act require ([blueprint 10.1](ARCHITECTURE.md)). Export is an instant JSON download of everything Scolia holds about you. Deleting needs your password: the account is hidden and signed out at once, and erased after 30 days unless you sign in again. Questions and answers stay under "Deleted account", so threads others rely on stay whole ([ADR 4](adr/0004-account-deletion.md)).
+- **The moderation log.** The Moderation page has Reports, Appeals and Log tabs. The log lists every decision newest first, with who made it, the note, the report's reason and the appeal's outcome. It can be filtered by kind.
+- Moderation notices are always shown in Scolia; no setting turns them off. Like other notifications, they're never emailed.
 
 ## 9. Resource library
 

@@ -12,6 +12,7 @@ function makeCommunity(member: boolean): Community {
     name: "Physics",
     symbol: "P",
     description: "From classical mechanics to quantum fields.",
+    rules: "",
     member_count: member ? 13 : 12,
     created_at: "2026-12-01T00:00:00Z",
     viewer: { member, role: member ? "member" : null },

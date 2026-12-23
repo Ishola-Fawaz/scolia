@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Shield } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useState } from "react";
@@ -12,7 +13,7 @@ import { api } from "../../lib/api";
 import { useArrive, useArriving } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
-import type { Notification, NotificationPage, Preferences } from "./types";
+import { MODERATION_KINDS, type Notification, type NotificationPage, type Preferences } from "./types";
 import { statusKey } from "./useHasNew";
 
 const TABS = ["activity", "settings"] as const;
@@ -103,9 +104,11 @@ function Activity({ userId }: { userId: string }) {
   );
 }
 
-/** Where each kind of notification leads: the reply, the answer, or the new follower. */
+/** Where each kind of notification leads: the reply, the answer, the new follower, or a
+ * moderator's decision. */
 export function notificationLink(item: Notification): string {
-  if (item.kind === "follow") return `/u/${item.actor.username}`;
+  if (MODERATION_KINDS.includes(item.kind)) return `/decisions/${item.action_id}`;
+  if (item.kind === "follow") return `/u/${item.actor?.username}`;
   if (item.question_id) return `/q/${item.question_id}${item.answer_id ? `#answer-${item.answer_id}` : ""}`;
   return `/p/${item.post_id}${item.comment_id ? `#comment-${item.comment_id}` : ""}`;
 }
@@ -113,16 +116,24 @@ export function notificationLink(item: Notification): string {
 function NotificationItem({ item, index }: { item: Notification; index: number }) {
   const arrive = useArrive();
   const { t, i18n } = useTranslation();
-  const name = item.actor.display_name ?? item.actor.username;
+  // Moderators aren't named to the people they act on.
+  const name = item.actor ? (item.actor.display_name ?? item.actor.username) : "";
+  const what = t(`notifications.target.${item.target_type ?? "post"}`);
   return (
     <m.li className="border-b border-line" {...arrive(index)}>
       <Link to={notificationLink(item)} className="flex gap-3 px-4 py-3 hover:bg-hover" data-cursor="link">
-        <Avatar name={name} size="sm" />
+        {item.actor ? (
+          <Avatar name={name} size="sm" />
+        ) : (
+          <span className="sc-avatar sc-avatar-sm" aria-hidden>
+            <Shield className="sc-icon" />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="text-body">
             <Trans
               i18nKey={`notifications.kind.${item.kind}`}
-              values={{ name }}
+              values={{ name, what }}
               components={{ strong: <strong className="font-semibold" /> }}
             />
             <span className="text-meta text-ink-muted">

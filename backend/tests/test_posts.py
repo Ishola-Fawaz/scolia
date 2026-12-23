@@ -25,7 +25,7 @@ def test_post_markdown_is_sanitised(app, outbox) -> None:
     html = created["body_html"]
     assert "<strong>Bold</strong>" in html and "<script" not in html
     assert 'href="javascript' not in html and 'rel="noopener noreferrer nofollow ugc"' in html
-    assert created["author"] == {"username": "ada", "display_name": None}
+    assert created["author"] == {"username": "ada", "display_name": None, "deleted": False}
     assert created["viewer"]["own"] is True
 
 
@@ -94,7 +94,7 @@ def test_insightful_and_bookmarks(app, outbox) -> None:
     assert bea.put(f"/api/v1/posts/{pid}/reaction").json()["insightful_count"] == 1  # once only
     assert bea.put(f"/api/v1/posts/{pid}/bookmark").status_code == 204
     seen = bea.get(f"/api/v1/posts/{pid}").json()["viewer"]
-    assert seen == {"insightful": True, "bookmarked": True, "own": False}
+    assert seen == {"insightful": True, "bookmarked": True, "own": False, "moderate": False}
     assert [p["id"] for p in bea.get("/api/v1/bookmarks").json()["items"]] == [pid]
     assert ada.get("/api/v1/bookmarks").json()["items"] == []  # Bookmarks are private.
 

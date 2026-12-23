@@ -8,7 +8,7 @@ from app.modules.follows.service import has_blocked, is_following
 from app.modules.profiles.models import Interest, Profile
 from app.modules.profiles.schemas import ProfileIn
 from app.modules.reputation.service import total as reputation_total
-from app.modules.users.models import User
+from app.modules.users.models import DELETED_ACCOUNT_ID, User
 
 USERNAME_TAKEN = AppError(
     409, "username_taken", "That username is taken.", {"username": "That username is taken."}
@@ -54,7 +54,7 @@ def save_profile(db: Session, user: User, data: ProfileIn) -> Profile:
 def get_profile(db: Session, username: str, viewer: User | None = None) -> Profile:
     """Someone who blocked the viewer looks the same as a missing account."""
     profile = db.scalar(select(Profile).where(Profile.username == username.lower()))
-    if profile is None or profile.user.status != "active":
+    if profile is None or profile.user.status != "active" or profile.user_id == DELETED_ACCOUNT_ID:
         raise AppError(404, "not_found", "That profile doesn't exist.")
     if viewer is not None and has_blocked(db, profile.user_id, viewer.id):
         raise AppError(404, "not_found", "That profile doesn't exist.")

@@ -8,6 +8,8 @@ import { api } from "../../lib/api";
 export type ReportTarget = { target_type: "post" | "comment" | "question" | "answer"; target_id: string } | { target_type: "user"; username: string };
 
 const REASONS = ["spam", "harassment", "off_topic", "misinformation", "other"] as const;
+// Only an account can be reported as too young for Scolia (ARCHITECTURE.md 10.2).
+const ACCOUNT_REASONS = ["spam", "harassment", "off_topic", "misinformation", "underage", "other"] as const;
 
 export function ReportDialog({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
   const { t } = useTranslation();
@@ -36,7 +38,7 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget; onClos
           <FormError error={send.error} />
           <fieldset className="flex flex-col gap-2">
             <legend className="text-label mb-2">{t("report.reason")}</legend>
-            {REASONS.map((r) => (
+            {(target.target_type === "user" ? ACCOUNT_REASONS : REASONS).map((r) => (
               <label key={r} className="text-body flex items-center gap-2">
                 <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="sc-check" />
                 {t(`report.reasons.${r}`)}

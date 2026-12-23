@@ -6,7 +6,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
-KINDS = ("post_reply", "comment_reply", "answer", "answer_accepted", "follow")
+KINDS = (
+    "post_reply",
+    "comment_reply",
+    "answer",
+    "answer_accepted",
+    "follow",
+    # Moderation: always sent, and never from a named person.
+    "content_removed",
+    "appeal_upheld",
+    "appeal_overturned",
+)
+MODERATION_KINDS = ("content_removed", "appeal_upheld", "appeal_overturned")
 
 
 def _optional(table: str) -> Mapped[uuid.UUID | None]:
@@ -26,7 +37,8 @@ class Notification(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     recipient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    actor_id: Mapped[uuid.UUID] = mapped_column(
+    # None for moderation notices: moderators aren't named to the people they act on.
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     kind: Mapped[str] = mapped_column(String(32))
@@ -34,6 +46,7 @@ class Notification(Base):
     comment_id: Mapped[uuid.UUID | None] = _optional("comments")
     question_id: Mapped[uuid.UUID | None] = _optional("questions")
     answer_id: Mapped[uuid.UUID | None] = _optional("answers")
+    action_id: Mapped[uuid.UUID | None] = _optional("moderation_actions")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

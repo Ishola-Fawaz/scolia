@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** the first version is complete, and a staging setup for Render and Neon is ready ([deployment guide](docs/DEPLOYMENT.md)). All seven stages so far are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
+**Status:** the first version is complete, and a staging setup for Render and Neon is ready ([deployment guide](docs/DEPLOYMENT.md)). All eight stages so far are built and tested, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
 
 ## What works
 
@@ -21,14 +21,15 @@ Scolia is an open-source social network for academic life: a place to ask questi
 - **Search:** posts, questions, people and communities, matching partial words.
 - **Notifications:** replies, answers, accepted answers and new followers, shown with a quiet dot (never a count), with a setting for each kind. They stay in Scolia and are never emailed.
 - **Background jobs:** emails are queued in PostgreSQL and retried if the provider is down. Expired sessions, old links and old records are cleaned up every hour.
-- **Moderation:** reports on any content or account, and a review queue where moderators remove content or suspend accounts.
+- **Moderation:** reports on any content or account, and a review queue where moderators remove content, suspend accounts, or close accounts reported as under 16. The member is told without the moderator being named, and can appeal once; a different moderator reviews it. Every decision and appeal is in a log.
+- **Community moderators:** a community's creator moderates it, writes its rules and can choose other moderators. They remove what breaks the rules in their community.
+- **Your data:** download everything Scolia holds about you as JSON, or delete your account. It's hidden at once and erased after 30 days, unless you sign in again. Questions and answers you wrote stay, as "Deleted account".
 - **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support. Pages, pills, menus and lists move on Apple-style springs. Reactions, votes, accepted answers and follows get small moments, dialogs on phones are sheets you pull down to close, and large titles tuck into the top bar as you scroll. Everything only fades when the system asks for reduced motion.
 
 ## Not built yet
 
 - Resource library and file uploads, with malware scanning
-- Appeals against moderation decisions, and the copyright notice process
-- Moderation tools for community moderators: removals go through the site-wide queue
+- The copyright notice process
 
 ## Why Scolia
 
@@ -49,7 +50,8 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 5. Search | People, posts, questions and communities | Done |
 | 6. Staging | Real email, deployment to Render and Neon, migrations on deploy | Done: see [DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | 7. Notifications | In-app notifications, background jobs, rate limits that hold across processes | Done |
-| 8–10 | Trust and safety, resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
+| 8. Trust and safety | Appeals, community moderators, underage reports, data export and deletion, a moderation log | Done |
+| 9–10 | Resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
 
@@ -178,7 +180,7 @@ Search uses PostgreSQL full-text search, with no extra service to run. Posts and
 
 ### Moderators
 
-Reports about posts, replies, questions, answers and accounts go to a review queue at `/moderation`. To make someone a moderator, run this in `backend/`:
+Reports about posts, replies, questions, answers and accounts go to a review queue at `/moderation`, which also holds appeals and the log of every decision. A community's creator moderates it from the start, and its moderators can add others on its About tab. To make someone one of Scolia's moderators, run this in `backend/`:
 
 ```bash
 python -m app.cli set-role their_username moderator
@@ -202,7 +204,8 @@ These are needed before Scolia is opened to the public ([blueprint section 10](d
 
 - **Policies:** publish the Terms of Service and Privacy Policy, and have them reviewed by a lawyer. Sign-ups currently record acceptance of draft versions (`2026-12-draft`).
 - **Email:** set up the production sender domain and provider. Sending over SMTP is built ([deployment guide](docs/DEPLOYMENT.md)).
-- **Moderation:** add appeals and the copyright notice process.
+- **Moderation:** add the copyright notice process.
+- **Data protection:** the Privacy Policy must explain account deletion: erasure after 30 days, and questions and answers kept as "Deleted account" ([ADR 4](docs/adr/0004-account-deletion.md)).
 - **Hosting:** production hosting, a domain, HTTPS, backups and monitoring.
 
 ## Documentation

@@ -1,6 +1,6 @@
 import type { Author, CommunityRef } from "../posts/types";
 
-export type ContentViewer = { vote: -1 | 0 | 1; own: boolean };
+export type ContentViewer = { vote: -1 | 0 | 1; own: boolean; moderate?: boolean };
 
 export type Question = {
   id: string;

@@ -1,4 +1,10 @@
-"""Communities: open groups anyone can join (docs/ARCHITECTURE.md 8.3)."""
+"""Communities: open groups anyone can join (docs/ARCHITECTURE.md 8.3).
+
+A community's creator is its first moderator. Its moderators write its rules, can make other
+members moderators, and remove what breaks the rules (moderation/service.py).
+"""
+
+import uuid
 
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -7,7 +13,15 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.modules.communities.models import Community, CommunityMember
-from app.modules.communities.schemas import CommunityIn, CommunityOut, CommunityRef, CommunityViewer
+from app.modules.communities.schemas import (
+    CommunityIn,
+    CommunityOut,
+    CommunityRef,
+    CommunityViewer,
+    ModeratorOut,
+)
+from app.modules.moderation.models import ModerationAction
+from app.modules.profiles.models import Profile
 from app.modules.reputation.service import total
 from app.modules.users.models import User
 
@@ -37,6 +51,7 @@ def to_out(db: Session, communities: list[Community], viewer: User | None) -> li
             name=c.name,
             symbol=c.symbol,
             description=c.description,
+            rules=c.rules,
             member_count=c.member_count,
             created_at=c.created_at,
             viewer=CommunityViewer(member=c.id in roles, role=roles.get(c.id)),
@@ -129,6 +144,81 @@ def leave(db: Session, user: User, slug: str) -> Community:
         db.commit()
         db.refresh(community)
     return community
+
+
+def moderates(db: Session, community: Community, user: User) -> bool:
+    membership = db.get(CommunityMember, (community.id, user.id))
+    return membership is not None and membership.role == "moderator"
+
+
+def _manage(db: Session, community: Community, user: User) -> None:
+    """Its moderators manage a community, and so can Scolia's."""
+    if not (user.is_moderator or moderates(db, community, user)):
+        raise AppError(403, "not_allowed", "Only this community's moderators can do that.")
+
+
+def set_rules(db: Session, user: User, slug: str, rules: str) -> Community:
+    community = get(db, slug)
+    _manage(db, community, user)
+    community.rules = rules
+    db.commit()
+    db.refresh(community)
+    return community
+
+
+def moderators(db: Session, slug: str) -> list[ModeratorOut]:
+    community = get(db, slug)
+    rows = db.execute(
+        select(Profile.username, Profile.display_name)
+        .join(CommunityMember, CommunityMember.user_id == Profile.user_id)
+        .join(User, User.id == Profile.user_id)
+        .where(
+            CommunityMember.community_id == community.id,
+            CommunityMember.role == "moderator",
+            User.status == "active",
+        )
+        .order_by(CommunityMember.joined_at)
+    ).all()
+    return [ModeratorOut(username=username, display_name=name) for username, name in rows]
+
+
+def set_moderator(
+    db: Session, actor: User, slug: str, username: str, *, on: bool
+) -> list[ModeratorOut]:
+    """Make a member a moderator, or no longer one. Each change goes in the moderation log."""
+    community = get(db, slug)
+    _manage(db, community, actor)
+    profile = db.scalar(select(Profile).where(Profile.username == username.lower()))
+    membership = db.get(CommunityMember, (community.id, profile.user_id)) if profile else None
+    if membership is None:
+        raise AppError(404, "not_member", "Only members of this community can moderate it.")
+    role = "moderator" if on else "member"
+    if membership.role != role:
+        membership.role = role
+        db.add(
+            ModerationAction(
+                moderator_id=actor.id,
+                community_id=community.id,
+                target_type="user",
+                target_id=profile.user_id,
+                action="add_moderator" if on else "remove_moderator",
+            )
+        )
+    db.commit()
+    return moderators(db, slug)
+
+
+def moderated_by(db: Session, user: User | None) -> set[uuid.UUID]:
+    """The communities someone moderates."""
+    if user is None:
+        return set()
+    return set(
+        db.scalars(
+            select(CommunityMember.community_id).where(
+                CommunityMember.user_id == user.id, CommunityMember.role == "moderator"
+            )
+        )
+    )
 
 
 def is_member(db: Session, community: Community, user: User) -> bool:
