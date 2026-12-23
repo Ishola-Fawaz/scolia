@@ -1,13 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, Lightbulb, MessageSquare, Share } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { addTransitionType, startTransition, useLayoutEffect, useRef, useState, ViewTransition, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { Avatar } from "../../components/ui/Avatar";
+import { Burst } from "../../components/ui/Burst";
 import { FormError } from "../../components/ui/form";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
 import { ConfirmDialog } from "../../components/ui/Modal";
+import { RollingNumber } from "../../components/ui/RollingNumber";
 import { api } from "../../lib/api";
 import { spring, useMotionReady } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
@@ -25,6 +28,9 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
   const [insightful, setInsightful] = useState(post.viewer.insightful);
   const [count, setCount] = useState(post.insightful_count);
   const [saved, setSaved] = useState(post.viewer.bookmarked);
+  // How many times you've turned Insightful or the bookmark on here: each one plays the pop.
+  const [lit, setLit] = useState(0);
+  const [kept, setKept] = useState(0);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.body);
   const [current, setCurrent] = useState(post);
@@ -239,10 +245,16 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
               aria-label={t("post.insightful", { count })}
               disabled={!member || react.isPending}
               title={member ? undefined : t("post.joinToReact")}
-              onClick={() => react.mutate(!insightful)}
+              onClick={() => {
+                if (!insightful) setLit((n) => n + 1);
+                react.mutate(!insightful);
+              }}
             >
-              <Lightbulb className="sc-icon" aria-hidden />
-              {count > 0 && count}
+              <span className="sc-moment">
+                <Lightbulb key={lit} className={`sc-icon ${lit ? "sc-pop" : ""}`} aria-hidden />
+                <Burst play={lit} />
+              </span>
+              {count > 0 && <RollingNumber value={count} />}
             </button>
             {member && (
               <button
@@ -251,9 +263,15 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
                 aria-pressed={saved}
                 aria-label={saved ? t("post.unbookmark") : t("post.bookmark")}
                 disabled={save.isPending}
-                onClick={() => save.mutate(!saved)}
+                onClick={() => {
+                  if (!saved) setKept((n) => n + 1);
+                  save.mutate(!saved);
+                }}
               >
-                <Bookmark className="sc-icon" aria-hidden />
+                <span className="sc-moment">
+                  <Bookmark key={kept} className={`sc-icon ${kept ? "sc-pop" : ""}`} aria-hidden />
+                  <Burst play={kept} />
+                </span>
               </button>
             )}
             <button className="sc-action" type="button" aria-label={t("post.share")} onClick={() => void share()}>
@@ -269,19 +287,24 @@ export function PostItem({ post, full = false }: { post: Post; full?: boolean })
         <FormError error={react.error ?? save.error} />
       </div>
 
-      {dialog === "delete" && (
-        <ConfirmDialog
-          title={t("post.deleteTitle")}
-          body={t("post.deleteBody")}
-          confirm={t("post.delete")}
-          cancel={t("common.cancel")}
-          danger
-          pending={remove.isPending}
-          onConfirm={() => remove.mutate()}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === "report" && <ReportDialog target={{ target_type: "post", target_id: post.id }} onClose={() => setDialog(null)} />}
+      <AnimatePresence>
+        {dialog === "delete" && (
+          <ConfirmDialog
+            key="delete"
+            title={t("post.deleteTitle")}
+            body={t("post.deleteBody")}
+            confirm={t("post.delete")}
+            cancel={t("common.cancel")}
+            danger
+            pending={remove.isPending}
+            onConfirm={() => remove.mutate()}
+            onClose={() => setDialog(null)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {dialog === "report" && <ReportDialog key="report" target={{ target_type: "post", target_id: post.id }} onClose={() => setDialog(null)} />}
+      </AnimatePresence>
     </article>
   );
   if (leaving === "folding") {

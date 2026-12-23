@@ -42,7 +42,7 @@
 /* The current item's pill, which slides from item to item (Rail.tsx, Dock.tsx). Icons sit above it. */
 .sc-pill { position: absolute; inset: 0; border-radius: var(--radius-pill); background: var(--inverse); }
 .sc-dock-item > svg, .sc-rail-ico > svg { position: relative; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
-.sc-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+.sc-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--surface); animation: sc-pop var(--spring-bouncy-duration) var(--spring-bouncy) both; }
 .sc-rail-ico .sc-dot { top: 5px; right: 6px; }
 .sc-rail-item[aria-current="page"] .sc-dot, .sc-dock-item[aria-current="page"] .sc-dot { background: var(--on-inverse); box-shadow: 0 0 0 2px var(--inverse); }
 /* An item reached from a notification: highlighted briefly, then back to normal. */
@@ -130,6 +130,60 @@
   .sc-rail-item:active .sc-rail-ico > svg, .sc-dock-item:active > svg { transform: scale(.86); transition-duration: 80ms; transition-timing-function: var(--ease); }
 }
 
+/* Moments, the only place things really bounce (the bouncy spring): reacting to a post or
+   bookmarking it pops the icon with a small burst (Burst.tsx), the notification dot springs
+   in, and an accepted answer's check draws itself. */
+@keyframes sc-pop { from { transform: scale(.5); } }
+.sc-pop { animation: sc-pop var(--spring-bouncy-duration) var(--spring-bouncy) both; }
+.sc-moment { position: relative; display: inline-flex; }
+.sc-burst { position: absolute; inset: 0; pointer-events: none; }
+.sc-burst i { position: absolute; top: 50%; left: 50%; width: 2px; height: 5px; margin: -2.5px 0 0 -1px; border-radius: 1px; background: currentColor; animation: sc-ray 480ms var(--ease) both; }
+@keyframes sc-ray { from { opacity: 1; transform: rotate(var(--angle)) translateY(-10px) scaleY(1.4); } to { opacity: 0; transform: rotate(var(--angle)) translateY(-18px) scaleY(.4); } }
+.sc-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sc-draw 420ms var(--ease) 120ms forwards; }
+@keyframes sc-draw { to { stroke-dashoffset: 0; } }
+/* Rolling numbers (RollingNumber.tsx): each digit rolls inside its own window. */
+.sc-roll { display: inline-flex; font-variant-numeric: tabular-nums; }
+.sc-roll-place { position: relative; display: inline-flex; overflow: hidden; }
+.sc-roll-digit { display: inline-block; }
+/* A label that changes in place (MorphButton.tsx): the pill's width follows on the snappy spring. */
+.sc-morph { position: relative; overflow: hidden; white-space: nowrap; transition: background-color 120ms var(--ease), box-shadow 120ms var(--ease), color 120ms var(--ease), opacity 120ms, transform var(--spring-snappy-duration) var(--spring-snappy), width var(--spring-snappy-duration) var(--spring-snappy); }
+
+/* Dialogs (Modal.tsx). On a desktop a dialog grows from where you tapped; on a phone it's a
+   sheet that rises from the bottom edge, and pulling its handle or title down closes it. */
+.sc-backdrop { position: absolute; inset: 0; background: var(--scrim); }
+.sc-dialog { position: relative; display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 440px; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-float); }
+.sc-sheet { position: relative; display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--surface); box-shadow: var(--shadow-float); }
+.sc-sheet-handle { position: relative; flex: none; align-self: center; width: 36px; height: 5px; margin-bottom: calc(-1 * var(--space-2)); border-radius: var(--radius-pill); background: var(--line-strong); opacity: .6; touch-action: none; cursor: grab; }
+.sc-sheet-handle::before { content: ""; position: absolute; inset: -12px -48px; }
+.sc-sheet-pull { touch-action: none; }
+
+/* Top bar and large titles (AppShell.tsx, PageTitle.tsx). The bar stays at the top. As a page's
+   large title scrolls under it, the title shrinks and fades and the bar shows it instead; on a
+   phone the theme switch makes way. Browsers without scroll-driven animations keep the plain title. */
+html { scroll-padding-top: var(--bar-height); }
+.sc-bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(14px); backdrop-filter: saturate(1.8) blur(14px); }
+.sc-bar-title { position: absolute; inset-inline: 64px; top: 50%; translate: 0 -50%; margin: 0; text-align: center; font: 600 15px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; }
+@media (min-width: 640px) { .sc-bar-title { inset-inline: 216px 64px; } }
+@supports (animation-timeline: view()) {
+  .sc-shell { timeline-scope: --sc-title; }
+  .sc-large-title { view-timeline: --sc-title block; view-timeline-inset: var(--bar-height) 0px; transform-origin: 0 100%; animation: sc-title-away linear both; animation-timeline: --sc-title; animation-range: exit-crossing 0% exit-crossing 100%; }
+  [dir="rtl"] .sc-large-title { transform-origin: 100% 100%; }
+  .sc-bar-title { animation: sc-bar-title-in linear both; animation-timeline: --sc-title; animation-range: exit-crossing 40% exit-crossing 100%; }
+  @media (max-width: 639.98px) { .sc-bar-switch { animation: sc-bar-switch-away linear both; animation-timeline: --sc-title; animation-range: exit-crossing 0% exit-crossing 50%; } }
+  /* With reduced motion the titles only fade. */
+  @media (prefers-reduced-motion: reduce) { .sc-large-title { animation-name: sc-fade-away; } .sc-bar-title { animation-name: sc-fade-up; } }
+}
+@keyframes sc-title-away { to { opacity: 0; transform: scale(.8); } }
+@keyframes sc-bar-title-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sc-bar-switch-away { to { opacity: 0; visibility: hidden; } }
+@keyframes sc-fade-away { to { opacity: 0; } }
+@keyframes sc-fade-up { from { opacity: 0; } to { opacity: 1; } }
+/* With reduced motion: no bursts, and a check that's simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .sc-burst { display: none; }
+  .sc-draw { animation: none; stroke-dashoffset: 0; }
+}
+
 /* Page changes (React's <ViewTransition> in AppShell.tsx). The new page rises in on the
    smooth spring as the old one fades. Everything else switches at once, so the rail's and
    dock's pills slide on the live page, and clicks reach the new page straight away. */
@@ -152,7 +206,7 @@
 .sc-cursor-area input { cursor: text; }
 .sc-cursor-dot, .sc-cursor-ring { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: var(--radius-pill); transform: translate(-50%, -50%); }
 .sc-cursor-dot { width: 6px; height: 6px; background: var(--ink); }
-.sc-cursor-ring { width: 32px; height: 32px; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; align-items: center; justify-content: center; font: 500 13px/16px var(--font-sans); color: var(--on-inverse); white-space: nowrap; transition: width 200ms cubic-bezier(.2,.8,.2,1), height 200ms cubic-bezier(.2,.8,.2,1), background-color 200ms, box-shadow 200ms; }
+.sc-cursor-ring { width: 32px; height: 32px; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; align-items: center; justify-content: center; font: 500 13px/16px var(--font-sans); color: var(--on-inverse); white-space: nowrap; transition: width var(--spring-snappy-duration) var(--spring-snappy), height var(--spring-snappy-duration) var(--spring-snappy), background-color 200ms, box-shadow 200ms; }
 .sc-cursor-ring.is-link { width: 48px; height: 48px; background: var(--hover); box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
 .sc-cursor-ring.is-label { width: 84px; height: 36px; background: var(--inverse); box-shadow: none; }
 .sc-cursor-area.is-label .sc-cursor-dot, .sc-cursor-area.is-text .sc-cursor-dot, .sc-cursor-area.is-text .sc-cursor-ring { opacity: 0; }

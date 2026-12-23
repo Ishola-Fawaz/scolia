@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { fieldErrors, FormError, formValues, TextArea, TextField } from "../../components/ui/form";
 import { api } from "../../lib/api";
 import { SESSION_KEY, useSession, type Session } from "../auth/session";
@@ -53,7 +54,7 @@ function ProfileForm({
   return (
     <div className="mx-auto flex max-w-[480px] flex-col gap-6 px-4 py-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-title">{t(`profile.form.${mode}Title`)}</h1>
+        <PageTitle>{t(`profile.form.${mode}Title`)}</PageTitle>
         {mode === "welcome" && <p className="text-body text-ink-muted">{t("profile.form.welcomeIntro")}</p>}
       </div>
       <form

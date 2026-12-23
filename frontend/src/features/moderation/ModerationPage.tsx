@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { FormError } from "../../components/ui/form";
 import { ConfirmDialog } from "../../components/ui/Modal";
 import { api } from "../../lib/api";
@@ -40,7 +42,7 @@ export function ModerationPage() {
   return (
     <div>
       <div className="border-b border-line px-4 py-4">
-        <h1 className="text-title">{t("nav.moderation")}</h1>
+        <PageTitle>{t("nav.moderation")}</PageTitle>
         <p className="text-meta mt-1 text-ink-muted">{t("moderation.intro")}</p>
       </div>
       {reports.isPending && <div className="sc-skel m-4 w-2/3" />}
@@ -106,18 +108,21 @@ function ReportRow({ report }: { report: Report }) {
           {t("moderation.actions.dismiss")}
         </button>
       </div>
-      {confirming && (
-        <ConfirmDialog
-          title={t(`moderation.confirm.${confirming}`)}
-          body={t("moderation.confirmBody")}
-          confirm={t(`moderation.actions.${confirming}`)}
-          cancel={t("common.cancel")}
-          danger
-          pending={resolve.isPending}
-          onConfirm={() => resolve.mutate(confirming)}
-          onClose={() => setConfirming(null)}
-        />
-      )}
+      <AnimatePresence>
+        {confirming && (
+          <ConfirmDialog
+            key="confirm"
+            title={t(`moderation.confirm.${confirming}`)}
+            body={t("moderation.confirmBody")}
+            confirm={t(`moderation.actions.${confirming}`)}
+            cancel={t("common.cancel")}
+            danger
+            pending={resolve.isPending}
+            onConfirm={() => resolve.mutate(confirming)}
+            onClose={() => setConfirming(null)}
+          />
+        )}
+      </AnimatePresence>
     </li>
   );
 }

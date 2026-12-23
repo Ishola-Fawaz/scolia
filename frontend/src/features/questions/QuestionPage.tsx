@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { useScrollToHash } from "../../components/layout/useScrollToHash";
 import { FormError, TextArea, TextField, fieldErrors } from "../../components/ui/form";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
 import { ConfirmDialog } from "../../components/ui/Modal";
+import { RollingNumber } from "../../components/ui/RollingNumber";
 import { api, ApiError } from "../../lib/api";
 import { useArrive, useArriving } from "../../lib/motion";
 import { shortTime } from "../../lib/time";
@@ -148,7 +150,8 @@ function VoteControl({
         <ChevronUp className={`sc-icon ${vote === 1 ? "text-ink" : ""}`} aria-hidden strokeWidth={vote === 1 ? 2.5 : 1.75} />
       </button>
       <span className="font-mono text-body-strong" aria-live="polite" aria-label={t("questions.vote.score", { count: score })}>
-        {score}
+        <span className="sr-only">{score}</span>
+        <RollingNumber value={score} />
       </span>
       <button
         className="sc-iconbtn"
@@ -213,9 +216,7 @@ function QuestionBlock({ question: q, queryKey, signedIn }: { question: Question
         ) : (
           <>
             <div className="flex items-start justify-between gap-2">
-              <h1 id="question-title" className="text-title">
-                {q.title}
-              </h1>
+              <PageTitle id="question-title">{q.title}</PageTitle>
               {items.length > 0 && <Menu label={t("questions.more_options")} items={items} />}
             </div>
             {q.community && (
@@ -231,19 +232,24 @@ function QuestionBlock({ question: q, queryKey, signedIn }: { question: Question
         )}
         <FormError error={remove.error} />
       </div>
-      {confirming && (
-        <ConfirmDialog
-          title={t("questions.deleteQuestion")}
-          body={t("questions.deleteQuestionBody")}
-          confirm={t("questions.delete")}
-          cancel={t("common.cancel")}
-          danger
-          pending={remove.isPending}
-          onConfirm={() => remove.mutate(undefined, { onSettled: () => setConfirming(false) })}
-          onClose={() => setConfirming(false)}
-        />
-      )}
-      {reporting && <ReportDialog target={{ target_type: "question", target_id: q.id }} onClose={() => setReporting(false)} />}
+      <AnimatePresence>
+        {confirming && (
+          <ConfirmDialog
+            key="delete"
+            title={t("questions.deleteQuestion")}
+            body={t("questions.deleteQuestionBody")}
+            confirm={t("questions.delete")}
+            cancel={t("common.cancel")}
+            danger
+            pending={remove.isPending}
+            onConfirm={() => remove.mutate(undefined, { onSettled: () => setConfirming(false) })}
+            onClose={() => setConfirming(false)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {reporting && <ReportDialog key="report" target={{ target_type: "question", target_id: q.id }} onClose={() => setReporting(false)} />}
+      </AnimatePresence>
     </article>
   );
 }
@@ -303,6 +309,13 @@ function AnswerBlock({
   const [body, setBody] = useState(a.body);
   const [confirming, setConfirming] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  // The check draws itself when the answer is accepted while you watch, not when the page opens.
+  const [wasAccepted, setWasAccepted] = useState(a.accepted);
+  const [justAccepted, setJustAccepted] = useState(false);
+  if (a.accepted !== wasAccepted) {
+    setWasAccepted(a.accepted);
+    setJustAccepted(a.accepted);
+  }
   const refresh = () => void queryClient.invalidateQueries({ queryKey });
   const accept = useMutation({
     mutationFn: () =>
@@ -343,7 +356,7 @@ function AnswerBlock({
     <article
       id={`answer-${a.id}`}
       tabIndex={-1}
-      className={`flex gap-3 border-b border-line px-4 py-5 outline-none ${a.accepted ? "bg-accepted-soft/40" : ""}`}
+      className={`flex gap-3 border-b border-line px-4 py-5 outline-none transition-colors duration-300 ${a.accepted ? "bg-accepted-soft/40" : ""}`}
       aria-label={t("questions.answeredBy", { name: a.author.display_name ?? a.author.username })}
     >
       <VoteControl
@@ -362,8 +375,10 @@ function AnswerBlock({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {a.accepted && (
-              <span className="sc-accepted">
-                <Check className="sc-icon" aria-hidden />
+              <span className={`sc-accepted ${justAccepted ? "sc-pop" : ""}`}>
+                <svg className="sc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M20 6 9 17l-5-5" pathLength={1} className={justAccepted ? "sc-draw" : undefined} />
+                </svg>
                 {t("questions.accepted")}
               </span>
             )}
@@ -400,19 +415,24 @@ function AnswerBlock({
         <Byline author={a.author} created={a.created_at} edited={a.edited_at} />
         <FormError error={accept.error ?? remove.error} />
       </div>
-      {confirming && (
-        <ConfirmDialog
-          title={t("questions.deleteAnswer")}
-          body={t("questions.deleteAnswerBody")}
-          confirm={t("questions.delete")}
-          cancel={t("common.cancel")}
-          danger
-          pending={remove.isPending}
-          onConfirm={() => remove.mutate()}
-          onClose={() => setConfirming(false)}
-        />
-      )}
-      {reporting && <ReportDialog target={reporting} onClose={() => setReporting(null)} />}
+      <AnimatePresence>
+        {confirming && (
+          <ConfirmDialog
+            key="delete"
+            title={t("questions.deleteAnswer")}
+            body={t("questions.deleteAnswerBody")}
+            confirm={t("questions.delete")}
+            cancel={t("common.cancel")}
+            danger
+            pending={remove.isPending}
+            onConfirm={() => remove.mutate()}
+            onClose={() => setConfirming(false)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {reporting && <ReportDialog key="report" target={reporting} onClose={() => setReporting(null)} />}
+      </AnimatePresence>
     </article>
   );
 }

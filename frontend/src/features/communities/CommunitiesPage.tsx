@@ -4,6 +4,7 @@ import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { FormError, TextArea, TextField, fieldErrors, formValues } from "../../components/ui/form";
 import { Modal } from "../../components/ui/Modal";
 import { Tabs } from "../../components/ui/Tabs";
@@ -38,7 +39,7 @@ export function CommunitiesPage() {
     <div className="flex flex-col gap-4 px-4 py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-title">{t("communities.title")}</h1>
+          <PageTitle>{t("communities.title")}</PageTitle>
           <p className="text-body text-ink-muted">{t("communities.intro")}</p>
         </div>
         {session?.profile && (
@@ -76,7 +77,9 @@ export function CommunitiesPage() {
           </ul>
         )}
       </div>
-      {starting && <StartCommunity onClose={() => setStarting(false)} />}
+      <AnimatePresence>
+        {starting && <StartCommunity key="start" onClose={() => setStarting(false)} />}
+      </AnimatePresence>
     </div>
   );
 }

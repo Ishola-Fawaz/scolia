@@ -22,7 +22,7 @@ Scolia is an open-source social network for academic life: a place to ask questi
 - **Notifications:** replies, answers, accepted answers and new followers, shown with a quiet dot (never a count), with a setting for each kind. They stay in Scolia and are never emailed.
 - **Background jobs:** emails are queued in PostgreSQL and retried if the provider is down. Expired sessions, old links and old records are cleaned up every hour.
 - **Moderation:** reports on any content or account, and a review queue where moderators remove content or suspend accounts.
-- **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support. Pages, pills, menus and lists move on Apple-style springs, and only fade when the system asks for reduced motion.
+- **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support. Pages, pills, menus and lists move on Apple-style springs. Reactions, votes, accepted answers and follows get small moments, dialogs on phones are sheets you pull down to close, and large titles tuck into the top bar as you scroll. Everything only fades when the system asks for reduced motion.
 
 ## Not built yet
 

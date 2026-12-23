@@ -5,6 +5,7 @@ import * as m from "motion/react-m";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { Avatar } from "../../components/ui/Avatar";
 import { FormError } from "../../components/ui/form";
 import { Tabs } from "../../components/ui/Tabs";
@@ -54,7 +55,7 @@ export function SearchPage() {
   return (
     <div>
       <div className="flex flex-col gap-4 border-b border-line px-4 py-6">
-        <h1 className="text-title">{t("search.title")}</h1>
+        <PageTitle>{t("search.title")}</PageTitle>
         <form role="search" onSubmit={(event) => event.preventDefault()}>
           <label className="sc-search w-full">
             <Search className="sc-icon" aria-hidden />

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { FormError, Notice } from "../../components/ui/form";
 import { Tabs } from "../../components/ui/Tabs";
 import { api, ApiError } from "../../lib/api";
@@ -54,7 +55,7 @@ export function CommunityPage() {
             {c.symbol}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-title">{c.name}</h1>
+            <PageTitle>{c.name}</PageTitle>
             <p className="text-meta text-ink-muted">
               {t("communities.members", { count: c.member_count })}
               {c.viewer.role === "moderator" && ` · ${t("communities.moderator")}`}

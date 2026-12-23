@@ -88,7 +88,7 @@ Two themes, **Light** (first, the fallback) and **Dark**, following the system s
 - **Lines:** `line` is a hairline divider. Where a border must be seen (outlined button, checkbox), use `line-strong`.
 - **The one bold fill:** `inverse` with `on-inverse` text. It marks the main action on a screen and the active navigation item. Use it once per view.
 - **Signals:** `accepted` and `danger`, each with a `-soft` background. A signal is always an icon and a word as well, never colour alone.
-- **States:** hover and pressed use the `hover` overlay on top of whatever ground is there. Keyboard focus is a 2px `focus` ring with a 2px gap.
+- **States:** hover and pressed use the `hover` overlay on top of whatever ground is there. Keyboard focus is a 2px `focus` ring with a 2px gap. Behind a dialog or sheet, `scrim` dims the page.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -96,6 +96,7 @@ Two themes, **Light** (first, the fallback) and **Dark**, following the system s
 | `--surface` | `#ffffff` | `#0f0f11` | Raised areas: composer, dialogs, menus, the dock, attachment cards. |
 | `--surface-sunken` | `#efeff1` | `#1a1a1d` | Filled inputs, the segmented-tab track, quiet (secondary) buttons, code blocks. |
 | `--hover` | `#0a0a0b0d` | `#ffffff12` | Overlay for hover and pressed states on rows, icon buttons and tabs. Never a resting fill. |
+| `--scrim` | `#0a0a0b66` | `#00000099` | Behind dialogs and sheets, dimming the page. Never a fill for anything else. |
 | `--ink` | `#0a0a0b` | `#f4f4f5` | Primary text and icons on bg, surface and surface-sunken (15:1 or better in both themes). |
 | `--ink-muted` | `#56565c` | `#a6a6ad` | Secondary text: handles, community names, post metadata, helper text. 6:1 or better on every ground. |
 | `--ink-subtle` | `#6b6b71` | `#8c8c93` | Timestamps, counts and placeholder text. 4.6:1 minimum; never for sentences. |
@@ -221,25 +222,30 @@ Things on screen move the way physical things do, as in Apple's software: they c
 - **Presses:** buttons, chips, post actions, tabs and the compose button sink to 96% while held, and spring back on Snappy when let go. Rail and dock icons sink to 86%. Hovering never moves anything.
 - **Page changes:** the new page rises 12px into place on Smooth as the old one fades out in 120ms. The rail, dock and top bar stay still while the current page's pill slides to its new place. Opening a post from a list grows its row into the post page. A new search, or another tab of the same page, changes the content without moving the page.
 - **Pills:** the current page's pill in the rail and dock, and the selected tab's pill, slide from item to item on Snappy. The icon or label takes its selected colour as the pill arrives.
-- **Menus and dialogs:** a menu grows out of the corner by its button (from 92%), and a dialog grows out of the point you tapped (from 90%), both on Snappy. The backdrop fades in.
+- **Menus and dialogs:** a menu grows out of the corner by its button (from 92%), and on a desktop a dialog grows out of the point you tapped (from 90%), both on Snappy. The `scrim` behind a dialog fades in.
+- **Sheets:** on a phone, a dialog is a sheet that rises from the bottom edge on Smooth. Pull its handle or title down and it follows your finger: let go past a quarter of its height, or flick it, and it closes; otherwise it springs back. The scrim darkens as the sheet rises and lightens as it's pulled down.
+- **Moments:** the only things that bounce. Marking a post Insightful or bookmarking it pops the icon up from half size on Bouncy, with a small burst of eight rays. Counts and vote scores roll to the new number digit by digit, up when it grows and down when it shrinks. An answer accepted while you watch pops its badge and draws its check. Follow stretches into Following as the new word rises in; it changes the moment you tap, before the server answers, and changes back if saving fails. The notification dot springs in.
+- **Large titles:** a page's title starts large below the top bar. As you scroll, it shrinks to 80% and fades as it slides under the bar, which shows it in small type instead; on a phone the theme switch makes way. The bar stays at the top, translucent, with the page blurred behind it.
 - **Lists:** when a list first loads, its items rise in one after another, 40ms apart (the first eight; the rest arrive with the eighth). A list that's already loaded, as when you come back to a page, appears at once. A new item slides in and the items below make room. A deleted item folds away and the gap closes.
 - **Loading:** skeleton rows in `surface-sunken` pills, shaped like the content that is coming, never spinners in the feed. They fade in after 150ms, so quick loads don't flash them.
 - **Theme:** switching between light and dark spreads the new theme in a circle from the switch, on Smooth.
-- **Reduced motion:** when the system asks for it, nothing slides, grows or springs. Pages and themes swap at once, pills jump, menus, dialogs and list items only fade, presses don't sink, and the custom cursor turns off.
+- **Reduced motion:** when the system asks for it, nothing slides, grows, springs or bounces. Pages and themes swap at once and pills jump. Menus, dialogs, sheets, list items, rolling numbers and large titles only fade. Presses don't sink, buttons change size at once, and bursts, the drawn check and the custom cursor turn off.
 
 ### How motion is built
 
 The reasons are in [ADR 3](adr/0003-motion.md).
 
-- **Motion** (the `motion` package) animates the pills (`layoutId`), list items (`useArrive` and `useArriving` in `src/lib/motion.ts`), menus and dialogs. Use the `m` components, inside the `LazyMotion` in `app/providers.tsx`: Motion's animation code loads after the first page appears, so it doesn't slow the first visit. Until it arrives, anything that would start hidden starts in place (`useMotionReady`), so nothing stays invisible if it fails to load.
+- **Motion** (the `motion` package) animates the pills (`layoutId`), list items (`useArrive` and `useArriving` in `src/lib/motion.ts`), menus, dialogs, the sheets' drag, and rolling numbers and labels (`RollingNumber`, `MorphButton`). Use the `m` components, inside the `LazyMotion` in `app/providers.tsx`: Motion's animation code loads after the first page appears, so it doesn't slow the first visit. Until it arrives, anything that would start hidden starts in place (`useMotionReady`), so nothing stays invisible if it fails to load.
 - **View transitions** (React's `<ViewTransition>`, on the browser's View Transitions API) animate page changes, the post growing into its page, and the theme circle. Browsers without the API change at once. For an element that grows from one page into the next, give it the same `name` on both pages and a `share` class, and add the transition type inside the same `startTransition` as the navigation, as `PostItem.tsx` does.
-- **CSS** springs handle presses and small state changes.
+- **CSS** springs handle presses, small state changes and the moments: `.sc-pop`, `.sc-burst` (`Burst.tsx`), `.sc-draw`, the notification dot, and `MorphButton`'s width, a CSS transition because a Motion layout animation would leave an inline `transform` that stops the press working. Large titles are scroll-driven animations (`animation-timeline`), so scrolling runs no JavaScript; browsers without them keep the plain title.
+- **Dialogs:** render `Modal` (or `ConfirmDialog`) inside `<AnimatePresence>`, with a `key`, so it can leave. It's placed in `<body>`, so no moving list item or page change can shift or clip it.
+- **Page titles:** a page's main heading is a `<PageTitle>` (`components/layout/PageTitle.tsx`), which hands its text to the top bar.
 - **Fonts:** the Latin files of each font load once the first page has (`src/lib/fonts.ts`). React holds a page change for up to half a second while a font the new page needs is loading, so without this the first visit to a page could stall.
-- **Tests** run with animations off (`MotionGlobalConfig.skipAnimations` in `src/test-setup.ts`). `src/app/motion.test.tsx` checks the sliding pills, the theme circle, reduced motion and the CSS durations.
+- **Tests** run with animations off (`MotionGlobalConfig.skipAnimations` in `src/test-setup.ts`). `src/app/motion.test.tsx` checks the sliding pills, the theme circle, reduced motion and the CSS durations; `src/app/moments.test.tsx` checks the moments, sheets, the top bar's title and the cursor's spring.
 
 ### The cursor
 
-On desktop (fine pointer only), Scolia replaces the arrow with a small `ink` dot and a 32px ring that follows a little behind it. Over links and buttons the ring grows and fills with `hover`. Over a post or resource card it becomes an `inverse` pill with one word ("Open", "Read", "Download"), an idea taken from plud. The native cursor returns for text fields, on touch screens and when reduced motion is on. The cursor is decoration: every action it hints at is visible without it. The script is under [Implementation](#implementation).
+On desktop (fine pointer only), Scolia replaces the arrow with a small `ink` dot and a 32px ring that chases it on Snappy, overshooting a touch before it settles. Over links and buttons the ring grows and fills with `hover`. Over a post or resource card it becomes an `inverse` pill with one word ("Open", "Read", "Download"), an idea taken from plud. The native cursor returns for text fields, on touch screens and when reduced motion is on. The cursor is decoration: every action it hints at is visible without it. The script is under [Implementation](#implementation).
 
 ## Accessibility
 
@@ -405,7 +411,7 @@ On desktop, Scolia replaces the arrow with a 6px `ink` dot and a 32px ring that 
 - **Text fields** (`data-cursor="text"`): the custom cursor hides and the native text cursor shows.
 - Only for fine pointers (`pointer: fine`). Off on touch screens and when the system asks for reduced motion; it turns off live if that setting changes.
 - It is decoration. Every action it hints at must be visible without it, and keyboard users never depend on it.
-- The ring follows with simple easing (20% of the distance per frame) and stops animating once it catches up.
+- The ring chases the pointer on the Snappy spring (stiffness 305, damping 28, in four small steps a frame), overshoots a touch, settles exactly on the pointer and stops animating.
 
 <details><summary>Reference markup</summary>
 
@@ -430,7 +436,7 @@ The dock is the phone navigation: a floating `surface` pill tray (`dock-height` 
 
 - Five destinations in this order: Home, Search, Communities, Library, Notifications. Profile lives behind the avatar in the top bar.
 - The current page sits in an `inverse` pill, which slides to the page you open; the others are `ink-muted` icons.
-- New activity shows as a small `ink` dot, never a number.
+- New activity shows as a small `ink` dot, never a number. It springs in on Bouncy.
 - Keep it 16px above the safe-area inset and hide it while the keyboard is open. Give every item an `aria-label`.
 - The compose button is the only `inverse` circle; tapping it opens the Composer as a sheet.
 
@@ -650,6 +656,7 @@ Light is the default and dark follows the system. To let people choose, set `doc
   --surface: #ffffff;
   --surface-sunken: #efeff1;
   --hover: #0a0a0b0d;
+  --scrim: #0a0a0b66;
   --ink: #0a0a0b;
   --ink-muted: #56565c;
   --ink-subtle: #6b6b71;
@@ -672,6 +679,7 @@ Light is the default and dark follows the system. To let people choose, set `doc
   --surface: #0f0f11;
   --surface-sunken: #1a1a1d;
   --hover: #ffffff12;
+  --scrim: #00000099;
   --ink: #f4f4f5;
   --ink-muted: #a6a6ad;
   --ink-subtle: #8c8c93;
@@ -695,6 +703,7 @@ Light is the default and dark follows the system. To let people choose, set `doc
     --surface: #0f0f11;
     --surface-sunken: #1a1a1d;
     --hover: #ffffff12;
+    --scrim: #00000099;
     --ink: #f4f4f5;
     --ink-muted: #a6a6ad;
     --ink-subtle: #8c8c93;
@@ -735,6 +744,7 @@ Light is the default and dark follows the system. To let people choose, set `doc
   --avatar-sm: 28px;
   --control-height: 40px;
   --dock-height: 56px;
+  --bar-height: 57px; /* the top bar and its hairline */
   /* font families */
   --font-display: "Bricolage Grotesque", "Onest", system-ui, sans-serif;
   --font-sans: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -833,7 +843,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* The current item's pill, which slides from item to item (Rail.tsx, Dock.tsx). Icons sit above it. */
 .sc-pill { position: absolute; inset: 0; border-radius: var(--radius-pill); background: var(--inverse); }
 .sc-dock-item > svg, .sc-rail-ico > svg { position: relative; transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
-.sc-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+.sc-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--surface); animation: sc-pop var(--spring-bouncy-duration) var(--spring-bouncy) both; }
 .sc-rail-ico .sc-dot { top: 5px; right: 6px; }
 .sc-rail-item[aria-current="page"] .sc-dot, .sc-dock-item[aria-current="page"] .sc-dot { background: var(--on-inverse); box-shadow: 0 0 0 2px var(--inverse); }
 /* An item reached from a notification: highlighted briefly, then back to normal. */
@@ -921,6 +931,60 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   .sc-rail-item:active .sc-rail-ico > svg, .sc-dock-item:active > svg { transform: scale(.86); transition-duration: 80ms; transition-timing-function: var(--ease); }
 }
 
+/* Moments, the only place things really bounce (the bouncy spring): reacting to a post or
+   bookmarking it pops the icon with a small burst (Burst.tsx), the notification dot springs
+   in, and an accepted answer's check draws itself. */
+@keyframes sc-pop { from { transform: scale(.5); } }
+.sc-pop { animation: sc-pop var(--spring-bouncy-duration) var(--spring-bouncy) both; }
+.sc-moment { position: relative; display: inline-flex; }
+.sc-burst { position: absolute; inset: 0; pointer-events: none; }
+.sc-burst i { position: absolute; top: 50%; left: 50%; width: 2px; height: 5px; margin: -2.5px 0 0 -1px; border-radius: 1px; background: currentColor; animation: sc-ray 480ms var(--ease) both; }
+@keyframes sc-ray { from { opacity: 1; transform: rotate(var(--angle)) translateY(-10px) scaleY(1.4); } to { opacity: 0; transform: rotate(var(--angle)) translateY(-18px) scaleY(.4); } }
+.sc-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sc-draw 420ms var(--ease) 120ms forwards; }
+@keyframes sc-draw { to { stroke-dashoffset: 0; } }
+/* Rolling numbers (RollingNumber.tsx): each digit rolls inside its own window. */
+.sc-roll { display: inline-flex; font-variant-numeric: tabular-nums; }
+.sc-roll-place { position: relative; display: inline-flex; overflow: hidden; }
+.sc-roll-digit { display: inline-block; }
+/* A label that changes in place (MorphButton.tsx): the pill's width follows on the snappy spring. */
+.sc-morph { position: relative; overflow: hidden; white-space: nowrap; transition: background-color 120ms var(--ease), box-shadow 120ms var(--ease), color 120ms var(--ease), opacity 120ms, transform var(--spring-snappy-duration) var(--spring-snappy), width var(--spring-snappy-duration) var(--spring-snappy); }
+
+/* Dialogs (Modal.tsx). On a desktop a dialog grows from where you tapped; on a phone it's a
+   sheet that rises from the bottom edge, and pulling its handle or title down closes it. */
+.sc-backdrop { position: absolute; inset: 0; background: var(--scrim); }
+.sc-dialog { position: relative; display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 440px; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-float); }
+.sc-sheet { position: relative; display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--surface); box-shadow: var(--shadow-float); }
+.sc-sheet-handle { position: relative; flex: none; align-self: center; width: 36px; height: 5px; margin-bottom: calc(-1 * var(--space-2)); border-radius: var(--radius-pill); background: var(--line-strong); opacity: .6; touch-action: none; cursor: grab; }
+.sc-sheet-handle::before { content: ""; position: absolute; inset: -12px -48px; }
+.sc-sheet-pull { touch-action: none; }
+
+/* Top bar and large titles (AppShell.tsx, PageTitle.tsx). The bar stays at the top. As a page's
+   large title scrolls under it, the title shrinks and fades and the bar shows it instead; on a
+   phone the theme switch makes way. Browsers without scroll-driven animations keep the plain title. */
+html { scroll-padding-top: var(--bar-height); }
+.sc-bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(14px); backdrop-filter: saturate(1.8) blur(14px); }
+.sc-bar-title { position: absolute; inset-inline: 64px; top: 50%; translate: 0 -50%; margin: 0; text-align: center; font: 600 15px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; }
+@media (min-width: 640px) { .sc-bar-title { inset-inline: 216px 64px; } }
+@supports (animation-timeline: view()) {
+  .sc-shell { timeline-scope: --sc-title; }
+  .sc-large-title { view-timeline: --sc-title block; view-timeline-inset: var(--bar-height) 0px; transform-origin: 0 100%; animation: sc-title-away linear both; animation-timeline: --sc-title; animation-range: exit-crossing 0% exit-crossing 100%; }
+  [dir="rtl"] .sc-large-title { transform-origin: 100% 100%; }
+  .sc-bar-title { animation: sc-bar-title-in linear both; animation-timeline: --sc-title; animation-range: exit-crossing 40% exit-crossing 100%; }
+  @media (max-width: 639.98px) { .sc-bar-switch { animation: sc-bar-switch-away linear both; animation-timeline: --sc-title; animation-range: exit-crossing 0% exit-crossing 50%; } }
+  /* With reduced motion the titles only fade. */
+  @media (prefers-reduced-motion: reduce) { .sc-large-title { animation-name: sc-fade-away; } .sc-bar-title { animation-name: sc-fade-up; } }
+}
+@keyframes sc-title-away { to { opacity: 0; transform: scale(.8); } }
+@keyframes sc-bar-title-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sc-bar-switch-away { to { opacity: 0; visibility: hidden; } }
+@keyframes sc-fade-away { to { opacity: 0; } }
+@keyframes sc-fade-up { from { opacity: 0; } to { opacity: 1; } }
+/* With reduced motion: no bursts, and a check that's simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .sc-burst { display: none; }
+  .sc-draw { animation: none; stroke-dashoffset: 0; }
+}
+
 /* Page changes (React's <ViewTransition> in AppShell.tsx). The new page rises in on the
    smooth spring as the old one fades. Everything else switches at once, so the rail's and
    dock's pills slide on the live page, and clicks reach the new page straight away. */
@@ -943,7 +1007,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .sc-cursor-area input { cursor: text; }
 .sc-cursor-dot, .sc-cursor-ring { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: var(--radius-pill); transform: translate(-50%, -50%); }
 .sc-cursor-dot { width: 6px; height: 6px; background: var(--ink); }
-.sc-cursor-ring { width: 32px; height: 32px; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; align-items: center; justify-content: center; font: 500 13px/16px var(--font-sans); color: var(--on-inverse); white-space: nowrap; transition: width 200ms cubic-bezier(.2,.8,.2,1), height 200ms cubic-bezier(.2,.8,.2,1), background-color 200ms, box-shadow 200ms; }
+.sc-cursor-ring { width: 32px; height: 32px; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; align-items: center; justify-content: center; font: 500 13px/16px var(--font-sans); color: var(--on-inverse); white-space: nowrap; transition: width var(--spring-snappy-duration) var(--spring-snappy), height var(--spring-snappy-duration) var(--spring-snappy), background-color 200ms, box-shadow 200ms; }
 .sc-cursor-ring.is-link { width: 48px; height: 48px; background: var(--hover); box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
 .sc-cursor-ring.is-label { width: 84px; height: 36px; background: var(--inverse); box-shadow: none; }
 .sc-cursor-area.is-label .sc-cursor-dot, .sc-cursor-area.is-text .sc-cursor-dot, .sc-cursor-area.is-text .sc-cursor-ring { opacity: 0; }
@@ -972,30 +1036,42 @@ export function initScoliaCursor(root = document.body) {
   const ring = document.createElement("span"); ring.className = "sc-cursor-ring";
   for (const el of [dot, ring]) { el.setAttribute("aria-hidden", "true"); el.style.position = "fixed"; el.style.zIndex = "9999"; el.hidden = true; }
   root.append(ring, dot);
-  let x = 0, y = 0, rx = 0, ry = 0, raf = 0;
+  // The ring chases the pointer on the snappy spring (0.3s, bounce 0.2): stiffness and damping
+  // per second, a damping ratio of 0.8, so it overshoots a touch and settles.
+  const STIFFNESS = 305, DAMPING = 28;
+  let x = 0, y = 0, rx = 0, ry = 0, vx = 0, vy = 0, last = 0, raf = 0, shown = false;
   const on = () => fine.matches && !reduce.matches;
   const place = (el, px, py) => { el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`; };
-  const loop = () => {
-    rx += (x - rx) * 0.2; ry += (y - ry) * 0.2; place(ring, rx, ry);
-    raf = Math.abs(x - rx) > 0.1 || Math.abs(y - ry) > 0.1 ? requestAnimationFrame(loop) : 0;
+  const loop = (now) => {
+    // Four small steps a frame: one big step damps the spring so much it never overshoots.
+    const h = Math.min((now - last) / 1000, 1 / 30) / 4; last = now;
+    for (let i = 0; i < 4; i++) {
+      vx += (STIFFNESS * (x - rx) - DAMPING * vx) * h; vy += (STIFFNESS * (y - ry) - DAMPING * vy) * h;
+      rx += vx * h; ry += vy * h;
+    }
+    const still = Math.abs(x - rx) < 0.1 && Math.abs(y - ry) < 0.1 && Math.abs(vx) < 1 && Math.abs(vy) < 1;
+    if (still) { rx = x; ry = y; vx = vy = 0; }
+    place(ring, rx, ry);
+    raf = still ? 0 : requestAnimationFrame(loop);
   };
   const apply = () => {
     const enabled = on();
     document.documentElement.classList.toggle("sc-cursor-on", enabled);
-    if (!enabled) { dot.hidden = ring.hidden = true; if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    if (!enabled) { dot.hidden = ring.hidden = true; shown = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } }
   };
   const move = (e) => {
     if (!on()) return;
     x = e.clientX; y = e.clientY; place(dot, x, y);
+    if (!shown) { rx = x; ry = y; vx = vy = 0; place(ring, rx, ry); shown = true; } // appear at the pointer
     const t = e.target.closest?.("[data-cursor]"); const kind = t ? t.getAttribute("data-cursor") : "";
     ring.className = "sc-cursor-ring" + (kind === "link" ? " is-link" : kind === "label" ? " is-label" : "");
     ring.textContent = kind === "label" ? t.getAttribute("data-cursor-label") || "" : "";
     const hideDot = kind === "label" || kind === "text";
     dot.hidden = hideDot; ring.hidden = kind === "text";
     document.documentElement.classList.toggle("sc-cursor-on", kind !== "text");
-    if (!raf) raf = requestAnimationFrame(loop);
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
   };
-  const leave = () => { dot.hidden = ring.hidden = true; };
+  const leave = () => { dot.hidden = ring.hidden = true; shown = false; };
   window.addEventListener("pointermove", move);
   document.addEventListener("pointerleave", leave);
   fine.addEventListener("change", apply); reduce.addEventListener("change", apply);
@@ -1063,6 +1139,14 @@ The source values, for tooling or generating other formats.
      "dark": "#ffffff12"
     },
     "usage": "Overlay for hover and pressed states on rows, icon buttons and tabs. Never a resting fill."
+   },
+   {
+    "name": "scrim",
+    "value": {
+     "light": "#0a0a0b66",
+     "dark": "#00000099"
+    },
+    "usage": "Behind dialogs and sheets, dimming the page. Never a fill for anything else."
    },
    {
     "name": "ink",
@@ -1473,7 +1557,7 @@ Save each block as the file named in its heading. The wordmark is already conver
 - Brand: OpenCircle's strict black and white, pill controls and floating dock.
 - Layout: X and Threads, a single column with hairline-separated posts.
 - Cursor: plud's pill-shaped cursor label.
-- Motion: Apple's interface springs, set by how long they look and how much they bounce.
+- Motion: Apple's interface springs, set by how long they look and how much they bounce; its sheets that you pull down to close; and its large titles that tuck into the top bar.
 
 - Real usage may show the need for a third, high-contrast theme.
 - Reputation and badge visuals wait until the reputation rules (architecture section 8.5) are final.

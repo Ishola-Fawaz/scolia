@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { Avatar } from "../../components/ui/Avatar";
 import { FormError, Notice } from "../../components/ui/form";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
+import { MorphButton } from "../../components/ui/MorphButton";
 import { ConfirmDialog } from "../../components/ui/Modal";
 import { api, ApiError } from "../../lib/api";
 import { useSession, useSetSession } from "../auth/session";
@@ -34,9 +37,20 @@ export function ProfilePage() {
     },
   });
 
+  // Following shows at once, and is put back if the server refuses.
+  const setFollowing = (on: boolean) =>
+    queryClient.setQueryData<ProfileDetail>(key, (p) =>
+      p?.viewer ? { ...p, viewer: { ...p.viewer, following: on }, follower_count: p.follower_count + (on ? 1 : -1) } : p,
+    );
   const relation = useMutation({
     mutationFn: ({ path, on }: { path: "follow" | "block"; on: boolean }) =>
       api(`/profiles/${encodeURIComponent(username)}/${path}`, { method: on ? "POST" : "DELETE" }),
+    onMutate: ({ path, on }) => {
+      if (path === "follow") setFollowing(on);
+    },
+    onError: (_error, { path, on }) => {
+      if (path === "follow") setFollowing(!on);
+    },
     onSuccess: () => {
       setDialog(null);
       void queryClient.invalidateQueries({ queryKey: key });
@@ -92,16 +106,15 @@ export function ProfilePage() {
         {member && viewer && (
           <div className="flex items-center gap-1">
             {!viewer.blocked && (
-              <button
+              <MorphButton
                 className={`sc-btn sc-btn-sm ${viewer.following ? "sc-btn-quiet" : "sc-btn-outline"}`}
                 type="button"
+                label={viewer.following ? t("profile.following") : t("profile.follow")}
                 aria-pressed={viewer.following}
-                disabled={relation.isPending}
-                onClick={() => relation.mutate({ path: "follow", on: !viewer.following })}
+                // Not disabled while it saves, which would dim it mid-change: a tap while saving does nothing.
+                onClick={() => relation.isPending || relation.mutate({ path: "follow", on: !viewer.following })}
                 data-cursor="link"
-              >
-                {viewer.following ? t("profile.following") : t("profile.follow")}
-              </button>
+              />
             )}
             <Menu label={t("profile.more")} items={menu} />
           </div>
@@ -124,7 +137,7 @@ export function ProfilePage() {
         )}
       </div>
       <div>
-        <h1 className="text-title break-words">{name}</h1>
+        <PageTitle className="break-words">{name}</PageTitle>
         <p className="text-meta text-ink-muted">@{p.username}</p>
       </div>
       <FormError error={signOut.error ?? relation.error} />
@@ -152,19 +165,24 @@ export function ProfilePage() {
           <PostList queryKey={["profile-posts", p.username]} path={`/profiles/${p.username}/posts`} empty={t("profile.noPosts")} />
         </section>
       )}
-      {dialog === "block" && (
-        <ConfirmDialog
-          title={t("profile.blockTitle", { username: p.username })}
-          body={t("profile.blockBody")}
-          confirm={t("profile.blockConfirm")}
-          cancel={t("common.cancel")}
-          danger
-          pending={relation.isPending}
-          onConfirm={() => relation.mutate({ path: "block", on: true })}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === "report" && <ReportDialog target={{ target_type: "user", username: p.username }} onClose={() => setDialog(null)} />}
+      <AnimatePresence>
+        {dialog === "block" && (
+          <ConfirmDialog
+            key="block"
+            title={t("profile.blockTitle", { username: p.username })}
+            body={t("profile.blockBody")}
+            confirm={t("profile.blockConfirm")}
+            cancel={t("common.cancel")}
+            danger
+            pending={relation.isPending}
+            onConfirm={() => relation.mutate({ path: "block", on: true })}
+            onClose={() => setDialog(null)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {dialog === "report" && <ReportDialog key="report" target={{ target_type: "user", username: p.username }} onClose={() => setDialog(null)} />}
+      </AnimatePresence>
     </>
   );
 }

@@ -8,6 +8,7 @@
   --surface: #ffffff;
   --surface-sunken: #efeff1;
   --hover: #0a0a0b0d;
+  --scrim: #0a0a0b66;
   --ink: #0a0a0b;
   --ink-muted: #56565c;
   --ink-subtle: #6b6b71;
@@ -30,6 +31,7 @@
   --surface: #0f0f11;
   --surface-sunken: #1a1a1d;
   --hover: #ffffff12;
+  --scrim: #00000099;
   --ink: #f4f4f5;
   --ink-muted: #a6a6ad;
   --ink-subtle: #8c8c93;
@@ -53,6 +55,7 @@
     --surface: #0f0f11;
     --surface-sunken: #1a1a1d;
     --hover: #ffffff12;
+    --scrim: #00000099;
     --ink: #f4f4f5;
     --ink-muted: #a6a6ad;
     --ink-subtle: #8c8c93;
@@ -93,6 +96,7 @@
   --avatar-sm: 28px;
   --control-height: 40px;
   --dock-height: 56px;
+  --bar-height: 57px; /* the top bar and its hairline */
   /* font families */
   --font-display: "Bricolage Grotesque", "Onest", system-ui, sans-serif;
   --font-sans: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;

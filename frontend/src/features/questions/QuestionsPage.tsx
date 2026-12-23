@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { Tabs } from "../../components/ui/Tabs";
 import { useSession } from "../auth/session";
 import { QuestionList } from "./QuestionList";
@@ -18,7 +19,7 @@ export function QuestionsPage() {
       <div className="flex flex-col gap-4 border-b border-line px-4 py-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-title">{t("questions.title")}</h1>
+            <PageTitle>{t("questions.title")}</PageTitle>
             <p className="text-body text-ink-muted">{t("questions.intro")}</p>
           </div>
           <Link className="sc-btn sc-btn-primary sc-btn-sm" to={session?.profile ? "/questions/ask" : "/sign-in"}>

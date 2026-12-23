@@ -168,21 +168,26 @@ function CommentItem({ comment, canReply, postId }: { comment: Comment; canReply
         )}
         <FormError error={remove.error} />
       </div>
-      {dialog === "delete" && (
-        <ConfirmDialog
-          title={t("comments.deleteTitle")}
-          body={t("comments.deleteBody")}
-          confirm={t("post.delete")}
-          cancel={t("common.cancel")}
-          danger
-          pending={remove.isPending}
-          onConfirm={() => remove.mutate()}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === "report" && (
-        <ReportDialog target={{ target_type: "comment", target_id: comment.id }} onClose={() => setDialog(null)} />
-      )}
+      <AnimatePresence>
+        {dialog === "delete" && (
+          <ConfirmDialog
+            key="delete"
+            title={t("comments.deleteTitle")}
+            body={t("comments.deleteBody")}
+            confirm={t("post.delete")}
+            cancel={t("common.cancel")}
+            danger
+            pending={remove.isPending}
+            onConfirm={() => remove.mutate()}
+            onClose={() => setDialog(null)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {dialog === "report" && (
+          <ReportDialog key="report" target={{ target_type: "comment", target_id: comment.id }} onClose={() => setDialog(null)} />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

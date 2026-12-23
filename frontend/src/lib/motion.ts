@@ -102,3 +102,20 @@ export function cssTime(value: string): number {
 export function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+/** Below 640px, where the dock replaces the rail. Tailwind's `sm` starts there too. */
+const PHONE = "(max-width: 639.98px)";
+
+/** Whether the screen is phone-sized, kept up to date as the window changes size. */
+export function usePhoneWidth(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      if (typeof window.matchMedia !== "function") return () => {};
+      const query = window.matchMedia(PHONE);
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => typeof window.matchMedia === "function" && window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}

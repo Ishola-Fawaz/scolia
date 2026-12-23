@@ -4,6 +4,7 @@ import * as m from "motion/react-m";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { Avatar } from "../../components/ui/Avatar";
 import { CheckField, FormError } from "../../components/ui/form";
 import { Tabs } from "../../components/ui/Tabs";
@@ -28,7 +29,7 @@ export function NotificationsPage() {
     <div>
       <div className="flex flex-col gap-3 border-b border-line px-4 py-4">
         <div>
-          <h1 className="text-title">{t("nav.notifications")}</h1>
+          <PageTitle>{t("nav.notifications")}</PageTitle>
           <p className="text-meta mt-1 text-ink-muted">{t("notifications.intro")}</p>
         </div>
         <Tabs tabs={TABS} value={tab} onChange={setTab} label={t("notifications.tabs.label")} render={(name) => t(`notifications.tabs.${name}`)} />

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { PageTitle } from "../../components/layout/PageTitle";
 import { FormError, TextArea, TextField, fieldErrors } from "../../components/ui/form";
 import { api } from "../../lib/api";
 import { useSession } from "../auth/session";
@@ -43,7 +44,7 @@ export function AskPage() {
         ask.mutate();
       }}
     >
-      <h1 className="text-title">{t("questions.ask")}</h1>
+      <PageTitle>{t("questions.ask")}</PageTitle>
       {!Object.keys(errors).length && <FormError error={ask.error} />}
       <TextField
         label={t("questions.form.title")}
