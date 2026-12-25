@@ -8,11 +8,11 @@ from app.modules.auth.schemas import Email
 
 Note = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=500)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=1000)]
-ContentType = Literal["post", "comment", "question", "answer"]
+ContentType = Literal["post", "comment", "question", "answer", "resource"]
 
 
 class ReportIn(BaseModel):
-    target_type: Literal["post", "comment", "question", "answer", "user"]
+    target_type: Literal["post", "comment", "question", "answer", "resource", "user"]
     target_id: uuid.UUID | None = None  # everything except users
     username: str | None = None  # users
     # underage: an account that seems to belong to someone under 16 (ARCHITECTURE.md 10.2).
@@ -34,6 +34,7 @@ class ReportOut(BaseModel):
     target_status: str
     post_id: uuid.UUID | None
     question_id: uuid.UUID | None = None
+    resource_id: uuid.UUID | None = None
     open_reports_on_target: int
 
 
@@ -71,6 +72,20 @@ class AppealOut(BaseModel):
     decided_at: datetime | None
 
 
+class CounterNoticeOut(BaseModel):
+    created_at: datetime
+
+
+class CopyrightDecision(BaseModel):
+    """What the uploader of a resource taken down after a copyright notice is told."""
+
+    claimant: str  # who sent the notice; their email address stays private
+    work: str  # the work they say was copied
+    counter_notice: CounterNoticeOut | None
+    restored: bool
+    can_counter: bool
+
+
 class DecisionOut(BaseModel):
     """A moderation decision, as the member it affects sees it."""
 
@@ -83,6 +98,7 @@ class DecisionOut(BaseModel):
     created_at: datetime
     can_appeal: bool
     appeal: AppealOut | None
+    copyright: CopyrightDecision | None = None  # for takedowns only
 
 
 class AppealQueueItem(BaseModel):

@@ -12,6 +12,9 @@ build/
 .pytest_cache/
 .ruff_cache/
 
+# Uploaded files in development (STORAGE_BACKEND=local)
+backend/storage/
+
 # Node
 node_modules/
 dist/

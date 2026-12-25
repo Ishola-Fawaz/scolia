@@ -47,3 +47,45 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
   return data as T;
 }
+
+/**
+ * Send a file as the request body, reporting progress (fetch can't report upload progress).
+ * Its name travels in X-File-Name, URL-encoded.
+ */
+export function uploadFile<T>(path: string, file: File, onProgress: (fraction: number) => void): { done: Promise<T>; abort: () => void } {
+  const request = new XMLHttpRequest();
+  const done = new Promise<T>((resolve, reject) => {
+    request.open("POST", `/api/v1${path}`);
+    request.withCredentials = true;
+    request.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+    if (csrfToken) request.setRequestHeader("X-CSRF-Token", csrfToken);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    request.onload = () => {
+      let data: { error?: { code?: string; message?: string; fields?: Record<string, string> } } | null;
+      try {
+        data = JSON.parse(request.responseText);
+      } catch {
+        data = null;
+      }
+      if (request.status >= 200 && request.status < 300) {
+        resolve(data as T);
+        return;
+      }
+      const error = data?.error;
+      reject(
+        new ApiError(
+          request.status,
+          error?.code ?? "unknown_error",
+          error?.message ?? "Scolia had a problem. Try again in a minute.",
+          error?.fields,
+        ),
+      );
+    };
+    request.onerror = () => reject(new ApiError(0, "network_error", "Can't reach Scolia. Check your internet connection and try again."));
+    request.onabort = () => reject(new ApiError(0, "aborted", "Upload cancelled."));
+    request.send(file);
+  });
+  return { done, abort: () => request.abort() };
+}

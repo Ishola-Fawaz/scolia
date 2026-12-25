@@ -16,8 +16,16 @@ KINDS = (
     "content_removed",
     "appeal_upheld",
     "appeal_overturned",
+    "copyright_removed",
+    "copyright_restored",
 )
-MODERATION_KINDS = ("content_removed", "appeal_upheld", "appeal_overturned")
+MODERATION_KINDS = (
+    "content_removed",
+    "appeal_upheld",
+    "appeal_overturned",
+    "copyright_removed",
+    "copyright_restored",
+)
 
 
 def _optional(table: str) -> Mapped[uuid.UUID | None]:

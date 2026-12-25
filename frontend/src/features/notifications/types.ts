@@ -8,10 +8,18 @@ export type NotificationKind =
   | "follow"
   | "content_removed"
   | "appeal_upheld"
-  | "appeal_overturned";
+  | "appeal_overturned"
+  | "copyright_removed"
+  | "copyright_restored";
 
 /** Moderation notices come from no one by name, and lead to the decision. */
-export const MODERATION_KINDS: readonly NotificationKind[] = ["content_removed", "appeal_upheld", "appeal_overturned"];
+export const MODERATION_KINDS: readonly NotificationKind[] = [
+  "content_removed",
+  "appeal_upheld",
+  "appeal_overturned",
+  "copyright_removed",
+  "copyright_restored",
+];
 
 export type Notification = {
   id: string;
@@ -27,7 +35,7 @@ export type Notification = {
   excerpt: string | null;
   /** Moderation notices: the decision, and what it was about. */
   action_id?: string | null;
-  target_type?: "post" | "comment" | "question" | "answer" | "user" | null;
+  target_type?: "post" | "comment" | "question" | "answer" | "resource" | "user" | null;
 };
 
 export type NotificationPage = { items: Notification[]; next_cursor: string | null };

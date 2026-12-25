@@ -9,10 +9,13 @@ import { Tabs } from "../../components/ui/Tabs";
 import { api } from "../../lib/api";
 import { shortTime } from "../../lib/time";
 import { useSession } from "../auth/session";
+import { CopyrightNotices } from "../copyright/CopyrightNotices";
 import { NoteDialog } from "./NoteDialog";
 import { LOG_ACTIONS, type AppealQueueItem, type LogPage, type Report } from "./types";
 
-const TABS = ["reports", "appeals", "log"] as const;
+// Copyright notices are handled by admins, separately from moderation (ARCHITECTURE.md 10.3).
+const TABS = ["reports", "appeals", "log", "copyright"] as const;
+const MODERATOR_TABS = TABS.filter((name) => name !== "copyright");
 type Tab = (typeof TABS)[number];
 
 /** Scolia's moderators: open reports, appeals against decisions, and the log of every decision. */
@@ -20,8 +23,10 @@ export function ModerationPage() {
   const { t } = useTranslation();
   const { data: session, isPending } = useSession();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = TABS.find((name) => name === params.get("tab")) ?? "reports";
-  const moderator = session?.user.role === "moderator" || session?.user.role === "admin";
+  const admin = session?.user.role === "admin";
+  const tabs = admin ? TABS : MODERATOR_TABS;
+  const tab: Tab = tabs.find((name) => name === params.get("tab")) ?? "reports";
+  const moderator = session?.user.role === "moderator" || admin;
   if (isPending) return null;
   if (!moderator) return <Navigate to="/" replace />;
 
@@ -33,14 +38,16 @@ export function ModerationPage() {
           <p className="text-meta mt-1 text-ink-muted">{t(`moderation.intro.${tab}`)}</p>
         </div>
         <Tabs
-          tabs={TABS}
+          tabs={tabs}
           value={tab}
           label={t("moderation.tabsLabel")}
           render={(name) => t(`moderation.tabs.${name}`)}
           onChange={(name) => setParams(name === "reports" ? {} : { tab: name }, { replace: true })}
         />
       </div>
-      <div role="tabpanel">{tab === "reports" ? <Reports /> : tab === "appeals" ? <Appeals admin={session.user.role === "admin"} /> : <Log />}</div>
+      <div role="tabpanel">
+        {tab === "reports" ? <Reports /> : tab === "appeals" ? <Appeals admin={admin} /> : tab === "copyright" ? <CopyrightNotices /> : <Log />}
+      </div>
     </div>
   );
 }
@@ -105,6 +112,11 @@ function ReportRow({ report }: { report: Report }) {
       )}
       {report.post_id && (
         <Link className="text-meta underline" to={`/p/${report.post_id}`}>
+          {t("moderation.view")}
+        </Link>
+      )}
+      {report.resource_id && (
+        <Link className="text-meta underline" to={`/r/${report.resource_id}`}>
           {t("moderation.view")}
         </Link>
       )}

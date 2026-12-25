@@ -21,6 +21,12 @@ SMTP_ENV = {
 }
 
 
+@pytest.fixture(autouse=True)
+def default_storage(monkeypatch):
+    """The test suite stores uploads in a folder, which staging rightly refuses."""
+    monkeypatch.delenv("STORAGE_BACKEND", raising=False)
+
+
 @pytest.fixture
 def env(monkeypatch):
     """Set environment variables for one test, with fresh settings before and after."""
@@ -50,6 +56,27 @@ def test_staging_refuses_to_start_without_email() -> None:
     message = str(error.value)
     assert "EMAIL_BACKEND=smtp" in message and "SMTP_HOST" in message and "EMAIL_FROM" in message
     assert staging().secure_cookies is True
+
+
+def test_staging_keeps_the_library_off_until_a_bucket_is_set() -> None:
+    assert staging().storage_backend == "none"
+    assert staging(storage_backend="").storage_backend == "none"  # set on Render, but empty
+    with pytest.raises(ValidationError, match="lose every file"):
+        staging(storage_backend="local")
+    with pytest.raises(ValidationError) as error:
+        staging(storage_backend="s3", storage_endpoint="http://insecure.example")
+    message = str(error.value)
+    assert "STORAGE_ENDPOINT" in message and "STORAGE_BUCKET" in message
+    bucket = staging(
+        storage_backend="s3",
+        storage_endpoint="https://s3.eu-central-003.backblazeb2.com",
+        storage_region="eu-central-003",
+        storage_bucket="scolia-files",
+        storage_access_key_id="key-id",
+        storage_secret_access_key="secret",
+    )
+    assert bucket.storage_backend == "s3"
+    assert Settings(_env_file=None).storage_backend == "local"  # development
 
 
 @pytest.mark.parametrize(

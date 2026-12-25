@@ -18,6 +18,8 @@ from app.core.security import verify_password
 from app.modules.accounts.service import erase
 from app.modules.communities.models import Community
 from app.modules.communities.service import moderates
+from app.modules.copyright import service as copyright
+from app.modules.copyright.schemas import CounterNoticeIn
 from app.modules.moderation.models import Appeal, ModerationAction, Report
 from app.modules.moderation.schemas import (
     AppealDecisionIn,
@@ -39,6 +41,7 @@ from app.modules.profiles.models import Profile
 from app.modules.questions.models import Answer, Question
 from app.modules.questions.service import reinstate, withdraw_answer
 from app.modules.reputation import service as reputation
+from app.modules.resources.models import Resource
 from app.modules.users.models import DELETED_ACCOUNT_ID, AuthSession, User
 
 TARGET_GONE = AppError(404, "not_found", "That content doesn't exist or was already removed.")
@@ -51,8 +54,15 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-Content = Post | Comment | Question | Answer
-_MODELS = {"post": Post, "comment": Comment, "question": Question, "answer": Answer, "user": User}
+Content = Post | Comment | Question | Answer | Resource
+_MODELS = {
+    "post": Post,
+    "comment": Comment,
+    "question": Question,
+    "answer": Answer,
+    "resource": Resource,
+    "user": User,
+}
 
 
 def _target(db: Session, target_type: str, target_id: uuid.UUID) -> Content | User | None:
@@ -69,7 +79,7 @@ def _excerpt(target: Content | User | None, length: int = 280) -> str | None:
     if isinstance(target, User):
         return f"@{target.profile.username}" if target.profile else None
     text = target.body[:length]
-    if isinstance(target, Question):
+    if isinstance(target, Question | Resource):
         text = f"{target.title}\n\n{text}".strip()
     return text or None
 
@@ -140,7 +150,7 @@ def queue(db: Session) -> list[ReportOut]:
     for r in reports:
         target = _target(db, r.target_type, r.target_id)
         reporter = db.get(User, r.reporter_id)
-        author = excerpt = post_id = question_id = None
+        author = excerpt = post_id = question_id = resource_id = None
         state = "missing"
         if isinstance(target, User):
             author = target.profile.username if target.profile else None
@@ -149,11 +159,13 @@ def queue(db: Session) -> list[ReportOut]:
         elif target is not None:
             author = target.author.profile.username
             excerpt = target.body[:280]
-            if isinstance(target, Question):
-                excerpt = f"{target.title}\n\n{excerpt}"
+            if isinstance(target, Question | Resource):
+                excerpt = f"{target.title}\n\n{excerpt}".strip()
             state = target.status
             if isinstance(target, Post | Comment):
                 post_id = target.id if isinstance(target, Post) else target.post_id
+            elif isinstance(target, Resource):
+                resource_id = target.id
             else:
                 question_id = target.id if isinstance(target, Question) else target.question_id
         out.append(
@@ -170,6 +182,7 @@ def queue(db: Session) -> list[ReportOut]:
                 target_status=state,
                 post_id=post_id,
                 question_id=question_id,
+                resource_id=resource_id,
                 open_reports_on_target=counts.get(r.target_id, 1),
             )
         )
@@ -300,7 +313,7 @@ def resolve(db: Session, moderator: User, report_id: uuid.UUID, data: ResolveIn)
 
 
 def _community_of(db: Session, target: Content) -> uuid.UUID | None:
-    if isinstance(target, Post | Question):
+    if isinstance(target, Post | Question | Resource):
         return target.community_id
     if isinstance(target, Comment):
         return db.scalar(select(Post.community_id).where(Post.id == target.post_id))
@@ -348,7 +361,7 @@ def _appeal_out(appeal: Appeal) -> AppealOut:
 
 
 def _still_in_force(entry: ModerationAction, target: Content | User | None) -> bool:
-    if entry.action == "remove":
+    if entry.action in ("remove", "takedown"):
         return isinstance(target, Content) and target.status == "removed"
     return entry.action == "suspend" and isinstance(target, User) and target.status == "suspended"
 
@@ -365,8 +378,10 @@ def _decision_out(
         note=entry.note,
         community=community.name if community else None,
         created_at=entry.created_at,
-        can_appeal=appeal is None and _still_in_force(entry, target),
+        can_appeal=entry.action in APPEALABLE and appeal is None and _still_in_force(entry, target),
         appeal=_appeal_out(appeal) if appeal else None,
+        # A takedown isn't appealed: its uploader can send a counter-notice instead.
+        copyright=copyright.decision_details(db, entry) if entry.action == "takedown" else None,
     )
 
 
@@ -375,7 +390,7 @@ def _decision_about(
 ) -> tuple[ModerationAction, Content | User | None, Appeal | None]:
     """A decision about the user's own content or account, or NO_DECISION."""
     entry = db.get(ModerationAction, action_id)
-    if entry is None or entry.action not in APPEALABLE:
+    if entry is None or entry.action not in (*APPEALABLE, "takedown"):
         raise NO_DECISION
     target = _target(db, entry.target_type, entry.target_id)
     if target is None or _author_id(target) != user.id:
@@ -389,6 +404,8 @@ def decision(db: Session, user: User, action_id: uuid.UUID) -> DecisionOut:
 
 def appeal(db: Session, user: User, action_id: uuid.UUID, data: AppealIn) -> DecisionOut:
     entry, target, existing = _decision_about(db, user, action_id)
+    if entry.action not in APPEALABLE:
+        raise AppError(409, "not_appealable", "Send a counter-notice instead.")
     if existing is not None:
         raise AppError(409, "already_appealed", "You've already appealed this decision.")
     if not _still_in_force(entry, target):
@@ -397,6 +414,17 @@ def appeal(db: Session, user: User, action_id: uuid.UUID, data: AppealIn) -> Dec
     db.add(filed)
     db.commit()
     return _decision_out(db, entry, target, filed)
+
+
+def counter_notice(
+    db: Session, user: User, action_id: uuid.UUID, data: CounterNoticeIn
+) -> DecisionOut:
+    """The uploader of a resource taken down for copyright says it was a mistake."""
+    entry, target, existing = _decision_about(db, user, action_id)
+    if entry.action != "takedown":
+        raise NO_DECISION
+    copyright.counter_notice(db, user, entry, data)
+    return _decision_out(db, entry, target, existing)
 
 
 def appeal_suspension(db: Session, data: SuspensionAppealIn) -> None:

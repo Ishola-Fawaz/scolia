@@ -20,6 +20,7 @@ from app.core.security import verify_password
 from app.jobs.queue import enqueue
 from app.modules.bookmarks.models import Bookmark
 from app.modules.communities.models import Community, CommunityMember
+from app.modules.files.models import File
 from app.modules.follows.models import Block, Follow
 from app.modules.moderation.models import Appeal, Report
 from app.modules.notifications.models import Notification, NotificationPreference
@@ -29,6 +30,7 @@ from app.modules.questions.models import Answer, AnswerVote, Question, QuestionV
 from app.modules.questions.service import withdraw_votes
 from app.modules.reactions.models import Reaction
 from app.modules.reputation.models import ReputationEvent, UserReputation
+from app.modules.resources.models import Resource
 from app.modules.users.models import DELETED_ACCOUNT_ID, AuthSession, PolicyAcceptance, User
 
 ERASE_AFTER = timedelta(days=30)
@@ -110,7 +112,13 @@ def erase(db: Session, user: User) -> None:
     # Reports about the account, its posts or its comments have nothing left to decide.
     posts = list(db.scalars(select(Post.id).where(Post.author_id == uid)))
     comments = list(db.scalars(select(Comment.id).where(Comment.author_id == uid)))
-    for target_type, ids in (("user", [uid]), ("post", posts), ("comment", comments)):
+    shared = list(db.scalars(select(Resource.id).where(Resource.author_id == uid)))
+    for target_type, ids in (
+        ("user", [uid]),
+        ("post", posts),
+        ("comment", comments),
+        ("resource", shared),
+    ):
         if ids:
             db.execute(
                 update(Report)
@@ -153,6 +161,9 @@ def erase(db: Session, user: User) -> None:
             .values(author_id=DELETED_ACCOUNT_ID)
             .execution_options(synchronize_session=False)
         )
+    # Their uploads are erased: rows go with the account, files from storage in the background.
+    for key in db.scalars(select(File.storage_key).where(File.owner_id == uid)):
+        enqueue(db, "files.delete", key=key)
     # An appeal's outcome stays on record with the decision; their words don't.
     db.execute(update(Appeal).where(Appeal.appellant_id == uid).values(reason=""))
     db.flush()
@@ -277,6 +288,30 @@ def export(db: Session, user: User) -> dict[str, Any]:
             }
             for a in db.scalars(
                 select(Answer).where(Answer.author_id == uid).order_by(Answer.created_at)
+            )
+        ],
+        # Each file's details; the files themselves download from their pages.
+        "resources": [
+            {
+                "id": str(r.id),
+                "title": r.title,
+                "description": r.body,
+                "category": r.category,
+                "community": slug(r.community_id),
+                "status": r.status,
+                "downloads": r.download_count,
+                "rights_confirmed_at": _iso(r.rights_confirmed_at),
+                "created_at": _iso(r.created_at),
+                "file": {
+                    "name": r.file.name,
+                    "type": r.file.kind,
+                    "size": r.file.size,
+                    "sha256": r.file.sha256,
+                    "status": r.file.status,
+                },
+            }
+            for r in db.scalars(
+                select(Resource).where(Resource.author_id == uid).order_by(Resource.created_at)
             )
         ],
         "marked_insightful": [

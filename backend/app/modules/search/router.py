@@ -17,7 +17,7 @@ def search(
     db: Db,
     session: OptionalSession,
     q: Annotated[str, Query(min_length=1, max_length=100)],
-    type: Literal["all", "posts", "questions", "people", "communities"] = "all",
+    type: Literal["all", "posts", "questions", "people", "communities", "resources"] = "all",
     cursor: str | None = None,
 ) -> SearchOut:
     viewer = session.user if session else None

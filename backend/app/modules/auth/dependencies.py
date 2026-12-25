@@ -79,3 +79,13 @@ def moderator(user: Annotated[User, Depends(member)]) -> User:
 
 Member = Annotated[User, Depends(member)]
 Moderator = Annotated[User, Depends(moderator)]
+
+
+def admin(user: Annotated[User, Depends(member)]) -> User:
+    """Scolia's admins: they also handle copyright notices (ARCHITECTURE.md 10.3)."""
+    if user.role != "admin":
+        raise AppError(403, "not_allowed", "Only admins can do that.")
+    return user
+
+
+Admin = Annotated[User, Depends(admin)]

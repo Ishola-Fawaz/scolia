@@ -124,5 +124,6 @@ def test_one_type_pages_and_validates(app, outbox) -> None:
         "questions": [],
         "people": [],
         "communities": [],
+        "resources": [],
         "next_cursor": None,
     }

@@ -15,10 +15,11 @@ import { CommunityRow } from "../communities/CommunityRow";
 import { PostItem } from "../posts/PostItem";
 import { PostSkeleton } from "../posts/PostList";
 import { QuestionRow } from "../questions/QuestionList";
+import { ResourceRow } from "../resources/ResourceCard";
 import { KINDS, type Kind, type Person, type SearchResults, type Section } from "./types";
 
-const SECTIONS: Section[] = ["questions", "posts", "people", "communities"];
-type Merged = Pick<SearchResults, Section>;
+const SECTIONS: Section[] = ["questions", "posts", "resources", "people", "communities"];
+type Merged = Required<Pick<SearchResults, Section>>;
 const DEBOUNCE_MS = 300;
 
 export function SearchPage() {
@@ -112,6 +113,7 @@ function Results({ q, kind, onSeeAll }: { q: string; kind: Kind; onSeeAll: (kind
     questions: pages.flatMap((page) => page.questions),
     people: pages.flatMap((page) => page.people),
     communities: pages.flatMap((page) => page.communities),
+    resources: pages.flatMap((page) => page.resources ?? []),
   };
   const shown = kind === "all" ? SECTIONS : [kind];
   const total = shown.reduce((sum, name) => sum + merged[name].length, 0);
@@ -178,6 +180,9 @@ function SectionItems({ name, items, arriving }: { name: Section; items: Merged;
   }
   if (name === "questions") {
     return <ul className="relative">{presence(items.questions.map((q, index) => <QuestionRow key={q.id} question={q} index={index} />))}</ul>;
+  }
+  if (name === "resources") {
+    return <ul className="relative">{presence(items.resources.map((r, index) => <ResourceRow key={r.id} resource={r} index={index} />))}</ul>;
   }
   if (name === "people") {
     return <ul className="relative">{presence(items.people.map((p, index) => <PersonRow key={p.username} person={p} index={index} />))}</ul>;

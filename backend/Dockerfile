@@ -7,7 +7,8 @@ RUN pip install --no-cache-dir .
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY start.sh ./
-RUN useradd --system --no-create-home scolia
+RUN useradd --system --no-create-home scolia \
+    && mkdir -p /srv/storage && chown scolia /srv/storage
 USER scolia
 EXPOSE 8000
 CMD ["sh", "/srv/start.sh"]

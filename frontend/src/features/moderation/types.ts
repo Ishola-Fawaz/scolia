@@ -1,4 +1,4 @@
-export type TargetType = "post" | "comment" | "question" | "answer" | "user";
+export type TargetType = "post" | "comment" | "question" | "answer" | "resource" | "user";
 
 export type Report = {
   id: string;
@@ -13,6 +13,7 @@ export type Report = {
   target_status: string;
   post_id: string | null;
   question_id: string | null;
+  resource_id?: string | null;
   open_reports_on_target: number;
 };
 
@@ -27,7 +28,7 @@ export type Appeal = {
 /** A decision as the member it affects sees it: the moderator isn't named. */
 export type Decision = {
   id: string;
-  action: "remove" | "suspend";
+  action: "remove" | "suspend" | "takedown";
   target_type: TargetType;
   excerpt: string | null;
   note: string | null;
@@ -36,6 +37,14 @@ export type Decision = {
   created_at: string;
   can_appeal: boolean;
   appeal: Appeal | null;
+  /** For takedowns after a copyright notice: appealed with a counter-notice instead. */
+  copyright?: {
+    claimant: string;
+    work: string;
+    counter_notice: { created_at: string } | null;
+    restored: boolean;
+    can_counter: boolean;
+  } | null;
 };
 
 export type AppealQueueItem = {
@@ -57,6 +66,7 @@ export const LOG_ACTIONS = [
   "unsuspend",
   "add_moderator",
   "remove_moderator",
+  "takedown",
 ] as const;
 
 export type LogEntry = {

@@ -15,6 +15,8 @@ Kind = Literal[
     "content_removed",
     "appeal_upheld",
     "appeal_overturned",
+    "copyright_removed",
+    "copyright_restored",
 ]
 
 

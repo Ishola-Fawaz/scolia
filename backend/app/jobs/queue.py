@@ -31,9 +31,11 @@ BACKOFF = (
 )
 LEASE = timedelta(minutes=5)  # longer than any job takes
 
+QUEUES = ("default", "files")
 Task = Callable[..., None]
 _tasks: dict[str, Task] = {}
-_wake = threading.Event()
+_queues: dict[str, str] = {}
+_wake = {name: threading.Event() for name in QUEUES}
 _local = threading.local()
 
 
@@ -41,11 +43,15 @@ class Retry(Exception):  # noqa: N818  (it's an instruction, not an error)
     """Raised by a task that should be tried again later, for example when email is down."""
 
 
-def task(name: str) -> Callable[[Task], Task]:
-    """Register a function as the task called name. It gets a session and the payload."""
+def task(name: str, queue: str = "default") -> Callable[[Task], Task]:
+    """Register a function as the task called name, run from the given queue. It gets a
+    session and the payload."""
+    if queue not in QUEUES:
+        raise ValueError(f"No queue named {queue!r}.")
 
     def register(fn: Task) -> Task:
         _tasks[name] = fn
+        _queues[name] = queue
         return fn
 
     return register
@@ -60,20 +66,23 @@ def enqueue(db: Session, name: str, **payload: str) -> None:
     _load_tasks()
     if name not in _tasks:
         raise LookupError(f"No task named {name!r}.")
-    db.add(Job(name=name, payload=payload))
-    db.info["jobs_queued"] = True
+    queue = _queues[name]
+    db.add(Job(name=name, queue=queue, payload=payload))
+    db.info.setdefault("jobs_queued", set()).add(queue)
 
 
 @event.listens_for(Session, "after_commit")
 def _after_commit(session: Session) -> None:
-    if not session.info.pop("jobs_queued", False):
+    queues = session.info.pop("jobs_queued", None)
+    if not queues:
         return
     mode = get_settings().worker
     if mode == "inline":
         if not getattr(_local, "running", False):  # a job that queues another one
             run_due()
     elif mode == "thread":
-        _wake.set()
+        for queue in queues:
+            _wake[queue].set()
 
 
 @event.listens_for(Session, "after_rollback")
@@ -82,22 +91,24 @@ def _after_rollback(session: Session) -> None:
 
 
 def wake() -> None:
-    _wake.set()
+    for event_ in _wake.values():
+        event_.set()
 
 
-def wait(seconds: float) -> None:
-    """Sleep until there's new work in this process, or for at most seconds."""
-    _wake.wait(seconds)
-    _wake.clear()
+def wait(seconds: float, queue: str = "default") -> None:
+    """Sleep until there's new work for the queue in this process, or for at most seconds."""
+    _wake[queue].wait(seconds)
+    _wake[queue].clear()
 
 
-def run_due(limit: int = 100) -> int:
-    """Run jobs that are due, one at a time, up to limit. Returns how many ran."""
+def run_due(limit: int = 100, queue: str | None = None) -> int:
+    """Run jobs that are due, one at a time, up to limit: from one queue, or from all of
+    them. Returns how many ran."""
     _load_tasks()
     _local.running = True
     try:
         ran = 0
-        while ran < limit and (claimed := _claim()) is not None:
+        while ran < limit and (claimed := _claim(queue)) is not None:
             _run(*claimed)
             ran += 1
         return ran
@@ -105,26 +116,23 @@ def run_due(limit: int = 100) -> int:
         _local.running = False
 
 
-def seconds_until_next() -> float | None:
+def seconds_until_next(queue: str | None = None) -> float | None:
     """How long until the next queued job is due, or None when the queue is empty."""
+    query = select(func.extract("epoch", func.min(Job.run_at) - func.now())).where(
+        Job.status == "queued"
+    )
+    if queue is not None:
+        query = query.where(Job.queue == queue)
     with Session(get_engine()) as db:
-        wait_for = db.scalar(
-            select(func.extract("epoch", func.min(Job.run_at) - func.now())).where(
-                Job.status == "queued"
-            )
-        )
+        wait_for = db.scalar(query)
     return None if wait_for is None else max(0.0, float(wait_for))
 
 
-def _claim() -> tuple[uuid.UUID, str, dict, int] | None:
-    due = (
-        select(Job.id)
-        .where(Job.status == "queued", Job.run_at <= func.now())
-        .order_by(Job.run_at)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-        .scalar_subquery()
-    )
+def _claim(queue: str | None = None) -> tuple[uuid.UUID, str, dict, int] | None:
+    due = select(Job.id).where(Job.status == "queued", Job.run_at <= func.now())
+    if queue is not None:
+        due = due.where(Job.queue == queue)
+    due = due.order_by(Job.run_at).limit(1).with_for_update(skip_locked=True).scalar_subquery()
     with Session(get_engine()) as db:
         row = db.execute(
             update(Job)

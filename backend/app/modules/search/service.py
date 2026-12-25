@@ -1,6 +1,6 @@
 """PostgreSQL full-text search (docs/ARCHITECTURE.md 8.6).
 
-Posts and questions match on stored tsvector columns with GIN indexes, ranked by
+Posts, questions and resources match on stored tsvector columns with GIN indexes, ranked by
 ts_rank. Every word is matched as a prefix, so results appear while someone is still
 typing. People and communities are short text, so they match by substring. All
 results respect blocks, removals and suspended accounts, exactly as the feeds do.
@@ -20,6 +20,8 @@ from app.modules.posts.models import Post
 from app.modules.profiles.models import Profile
 from app.modules.questions import service as questions
 from app.modules.questions.models import Question
+from app.modules.resources import service as resources
+from app.modules.resources.models import Resource
 from app.modules.search.schemas import PersonOut, SearchOut
 from app.modules.users.models import DELETED_ACCOUNT_ID, User
 
@@ -91,7 +93,13 @@ def search(db: Session, viewer: User | None, q: str, kind: str, cursor: str | No
     size = PAGE_SIZE if one else PREVIEW
     offset = pagination.decode_offset(cursor) if one else 0
     tsquery = prefix_query(q)
-    found: dict[str, list] = {"posts": [], "questions": [], "people": [], "communities": []}
+    found: dict[str, list] = {
+        "posts": [],
+        "questions": [],
+        "people": [],
+        "communities": [],
+        "resources": [],
+    }
 
     if tsquery and kind in ("all", "posts"):
         found["posts"] = _ranked(
@@ -100,6 +108,10 @@ def search(db: Session, viewer: User | None, q: str, kind: str, cursor: str | No
     if tsquery and kind in ("all", "questions"):
         found["questions"] = _ranked(
             db, questions.visible_questions(viewer), Question.search, tsquery, offset, size
+        )
+    if tsquery and kind in ("all", "resources"):
+        found["resources"] = _ranked(
+            db, resources.visible_resources(viewer), Resource.search, tsquery, offset, size
         )
     if kind in ("all", "people"):
         found["people"] = _people(db, q, viewer, offset, size)
@@ -121,5 +133,6 @@ def search(db: Session, viewer: User | None, q: str, kind: str, cursor: str | No
             for p in trimmed["people"]
         ],
         communities=communities.to_out(db, trimmed["communities"], viewer),
+        resources=resources.to_out(db, trimmed["resources"], viewer),
         next_cursor=pagination.encode_offset(offset + size) if more else None,
     )

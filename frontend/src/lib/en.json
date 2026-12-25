@@ -24,10 +24,6 @@
     "dark": "Dark",
     "system": "System"
   },
-  "placeholder": {
-    "library": "Browse lecture notes, papers and other resources people share.",
-    "status": "This page isn't built yet."
-  },
   "notFound": {
     "title": "Page not found",
     "body": "The link may be wrong, or the page may have been removed.",
@@ -206,7 +202,8 @@
       "comment": "Report reply",
       "user": "Report account",
       "question": "Report question",
-      "answer": "Report answer"
+      "answer": "Report answer",
+      "resource": "Report resource"
     },
     "reason": "What's wrong?",
     "details": "Anything else moderators should know? (optional)",
@@ -226,7 +223,8 @@
     "intro": {
       "reports": "Open reports, oldest first. One decision closes every report about the same thing.",
       "appeals": "Appeals against decisions, oldest first. Someone other than the moderator who decided reviews each one.",
-      "log": "Every decision, newest first, with its appeal if there was one."
+      "log": "Every decision, newest first, with its appeal if there was one.",
+      "copyright": "Copyright notices from rights holders, oldest first. Only admins see these, and they're handled apart from reports."
     },
     "empty": {
       "reports": "No open reports.",
@@ -241,7 +239,8 @@
       "comment": "Reply",
       "user": "Account",
       "question": "Question",
-      "answer": "Answer"
+      "answer": "Answer",
+      "resource": "Resource"
     },
     "actions": {
       "remove": "Remove content",
@@ -265,7 +264,8 @@
     "tabs": {
       "reports": "Reports",
       "appeals": "Appeals",
-      "log": "Log"
+      "log": "Log",
+      "copyright": "Copyright"
     },
     "note": "Note for the member (optional)",
     "noteLabel": "Note:",
@@ -275,7 +275,8 @@
         "post": "Remove this post?",
         "comment": "Remove this reply?",
         "question": "Remove this question?",
-        "answer": "Remove this answer?"
+        "answer": "Remove this answer?",
+        "resource": "Remove this resource?"
       },
       "body": "It's hidden for breaking the community's rules. The author is told, without your name, and can appeal to Scolia's moderators.",
       "submit": "Remove"
@@ -307,7 +308,8 @@
         "restore": "Restored",
         "unsuspend": "Unsuspended",
         "add_moderator": "Made a moderator",
-        "remove_moderator": "No longer a moderator"
+        "remove_moderator": "No longer a moderator",
+        "takedown": "Taken down (copyright)"
       },
       "appeal": {
         "open": "Appealed: waiting for review",
@@ -442,16 +444,17 @@
   "search": {
     "title": "Search",
     "label": "Search Scolia",
-    "placeholder": "Posts, questions, people, communities",
+    "placeholder": "Posts, questions, resources, people, communities",
     "kinds": "Result types",
     "tabs": {
       "all": "All",
       "posts": "Posts",
       "questions": "Questions",
       "people": "People",
-      "communities": "Communities"
+      "communities": "Communities",
+      "resources": "Resources"
     },
-    "hint": "Search for posts, questions, people and communities. Partial words work.",
+    "hint": "Search for posts, questions, resources, people and communities. Partial words work.",
     "empty": "Nothing matches “{{q}}”. Try fewer or different words.",
     "count_one": "{{count}} result",
     "count_other": "{{count}} results",
@@ -474,7 +477,9 @@
       "follow": "<strong>{{name}}</strong> started following you",
       "content_removed": "A moderator removed your {{what}}. See why, or appeal.",
       "appeal_upheld": "Your appeal was reviewed: the decision stands.",
-      "appeal_overturned": "Your appeal succeeded: the decision was reversed."
+      "appeal_overturned": "Your appeal succeeded: the decision was reversed.",
+      "copyright_removed": "Your resource was taken down after a copyright notice. See the notice, or send a counter-notice.",
+      "copyright_restored": "Your resource is back: the copyright notice no longer applies."
     },
     "settings": {
       "title": "Show me",
@@ -490,7 +495,8 @@
       "comment": "reply",
       "question": "question",
       "answer": "answer",
-      "user": "account"
+      "user": "account",
+      "resource": "resource"
     }
   },
   "account": {
@@ -514,7 +520,8 @@
   "decision": {
     "title": {
       "remove": "Your {{what}} was removed",
-      "suspend": "Your account was suspended"
+      "suspend": "Your account was suspended",
+      "takedown": "Your resource was taken down"
     },
     "byCommunity": "Decided by the moderators of {{community}} on {{date}}",
     "byScolia": "Decided by Scolia's moderators on {{date}}",
@@ -533,12 +540,172 @@
     },
     "reviewerNote": "Reviewer's note:",
     "missingTitle": "Decision not found",
-    "missingBody": "The link may be wrong, or the decision is about someone else."
+    "missingBody": "The link may be wrong, or the decision is about someone else.",
+    "copyright": {
+      "title": "The copyright notice",
+      "from": "{{claimant}} says this resource copies their work:",
+      "restored": "Your resource was put back, and the notice no longer counts against you.",
+      "sent": "You sent a counter-notice on {{date}}. A copy went to the person who sent the notice. Unless they tell us within 10 working days that they've started legal action, Scolia may put your resource back.",
+      "counterTitle": "Send a counter-notice",
+      "counterHint": "If you have the right to share this file (it's your own work, for example), say so here. Scolia sends this counter-notice, with your name and contact details, to the person who sent the notice. Each notice that stands counts against your account: after two you can't upload, after three your account is suspended.",
+      "name": "Your full name",
+      "contact": "Your postal address or phone number",
+      "contactHint": "Needed for a valid counter-notice. It goes only to the rights holder.",
+      "statement": "Why the takedown was a mistake",
+      "goodFaith": "I believe in good faith that this was removed by mistake or because it was misidentified.",
+      "consent": "I agree to my name and contact details going to the rights holder, and to be contacted about legal action over this file.",
+      "submit": "Send counter-notice"
+    }
   },
   "appealSuspension": {
     "title": "Appeal a suspension",
     "intro": "Say why you think the suspension is a mistake. A moderator who didn't make the decision will review it. Your email and password show the appeal is yours.",
     "sent": "Thanks. A moderator will review your appeal. Try signing in again later.",
     "link": "Appeal this suspension"
+  },
+  "library": {
+    "title": "Library",
+    "intro": "Lecture notes, slides, past questions and other files people share.",
+    "upload": "Upload resource",
+    "tabsLabel": "Show",
+    "tabs": {
+      "all": "Everything",
+      "mine": "Your uploads"
+    },
+    "kinds": "Kinds of resource",
+    "allKinds": "All",
+    "inCommunity": "In {{community}}",
+    "clearCommunity": "Show resources from every community, not just {{community}}",
+    "more": "More resources",
+    "empty": {
+      "all": "Nothing here yet. Share notes, slides or past questions to start the library.",
+      "mine": "You haven't shared anything yet."
+    }
+  },
+  "resource": {
+    "open": "Open",
+    "categories": {
+      "notes": "Lecture notes",
+      "slides": "Slides",
+      "past_questions": "Past questions",
+      "paper": "Paper or article",
+      "dataset": "Dataset",
+      "other": "Other"
+    },
+    "pages": {
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "slides_one": "{{count}} slide",
+      "slides_other": "{{count}} slides",
+      "sheets_one": "{{count}} sheet",
+      "sheets_other": "{{count}} sheets"
+    },
+    "status": {
+      "checking": "Checking file…",
+      "scanned": "Scanned",
+      "notScanned": "Not virus-scanned",
+      "unavailable": "Not available"
+    },
+    "checking": "Your file is being checked. It will appear in the library in a few minutes.",
+    "notScannedHint": "Scolia checked this file's type and contents, but no virus scanner runs here yet. Open files only from people you trust.",
+    "removed": "This resource was removed. Only you can see it.",
+    "download": "Download",
+    "signInToDownload": "Sign in to download",
+    "downloads_one": "{{count}} download",
+    "downloads_other": "{{count}} downloads",
+    "preview": "First page",
+    "imageAlt": "{{title}}",
+    "moreOptions": "More options for this resource",
+    "report": "Report resource",
+    "delete": "Delete",
+    "deleteTitle": "Delete this resource?",
+    "deleteBody": "Its file is deleted too. This can't be undone.",
+    "copyrightPrompt": "Is this your copyrighted work?",
+    "copyrightLink": "Send a copyright notice",
+    "missingTitle": "This resource isn't available",
+    "missingBody": "It may have been deleted or removed, or its file is still being checked."
+  },
+  "upload": {
+    "title": "Upload resource",
+    "intro": "Share notes, slides, past questions and other files that help people learn.",
+    "rules": "Only share what you have the right to share: your own work, or work its owner lets anyone share. Copyrighted textbooks and paid materials aren't allowed.",
+    "file": "File",
+    "choose": "Choose a file",
+    "another": "Choose another file",
+    "fileHint": "PDF, Word, PowerPoint, Excel, PNG, JPEG, plain text, Markdown or CSV, up to {{size}}.",
+    "used": "You've used {{used}} of {{quota}}.",
+    "tooBig": "Files can be up to {{size}}.",
+    "progress": "Upload progress",
+    "sending": "Uploading… {{percent}}%",
+    "sent": "Uploaded. Scolia checks it once you share it.",
+    "privacy": "Files can hold your name, or where a photo was taken. Scolia removes this from photos; check a document's properties before you share it.",
+    "titleLabel": "Title",
+    "description": "Description (optional)",
+    "descriptionHint": "What it covers, the course it's for, and anything else that helps people find it. Markdown works.",
+    "category": "Kind of resource",
+    "chooseCategory": "Choose one",
+    "rights": "I have the right to share this file, and it isn't a copyrighted textbook or paid material.",
+    "submit": "Share resource",
+    "sharing": "Sharing…",
+    "off": "The library isn't set up on this server yet."
+  },
+  "copyright": {
+    "title": "Copyright notice",
+    "intro": "If a resource in Scolia's library copies your work, or the work of someone you act for, tell us here. You don't need an account.",
+    "otherProblems": "For anything other than copyright, report the resource from its page instead.",
+    "resource": "Link to the resource",
+    "resourceHint": "Copy it from the resource's page, for example https://scolia.xyz/r/…",
+    "work": "Your copyrighted work",
+    "workHint": "Say what it is, such as a book's title, edition and chapter, and where it's published.",
+    "name": "Your full name",
+    "email": "Your email address",
+    "emailHint": "We use it only to tell you what happens. The uploader sees your name, not your email address.",
+    "relationship": "You are",
+    "relationships": {
+      "owner": "The copyright owner",
+      "agent": "Authorised to act for the owner"
+    },
+    "goodFaith": "I believe in good faith that this use isn't allowed by the copyright owner, its agent or the law.",
+    "accurate": "The information in this notice is accurate, and I own the copyright or am authorised to act for its owner.",
+    "signature": "Signature",
+    "signatureHint": "Type your full name.",
+    "whatHappens": "Scolia's admins review each notice. If they take the resource down, its uploader is told who sent the notice and what it says, and can send a counter-notice, which we'd send you.",
+    "submit": "Send notice",
+    "sending": "Sending…",
+    "sentTitle": "Notice sent",
+    "sent": "Thank you. Your reference is {{reference}}. We'll email you when an admin has looked at it.",
+    "admin": {
+      "empty": "No copyright notices.",
+      "status": {
+        "open": "Waiting",
+        "actioned": "Taken down",
+        "rejected": "Not acted on",
+        "restored": "Put back"
+      },
+      "gone": "{{title}} (deleted)",
+      "uploader_one": "Shared by @{{username}}, who has {{count}} copyright strike",
+      "uploader_other": "Shared by @{{username}}, who has {{count}} copyright strikes",
+      "from": "From",
+      "work": "Their work",
+      "signed": "Signed",
+      "note": "Note",
+      "counter": "Counter-notice, {{date}}",
+      "counterHint": "A copy went to the rights holder. Unless they say within 10 working days that they've gone to court, you can put the resource back.",
+      "actions": {
+        "takedown": "Take down",
+        "reject": "Don't act",
+        "restore": "Put back"
+      },
+      "confirm": {
+        "takedown": "Take this resource down?",
+        "reject": "Close this notice without acting?",
+        "restore": "Put this resource back?"
+      },
+      "confirmBody": {
+        "takedown": "It's removed, the same file can't be uploaded again, and its uploader gets a strike: two stop uploads, three suspend the account. They're told who sent the notice and can send a counter-notice. The rights holder is emailed.",
+        "reject": "The resource stays. The rights holder is emailed, with your note if you write one.",
+        "restore": "It's shown again, the file can be uploaded again and the strike is withdrawn. Its uploader is told. A suspension isn't lifted: that goes through its appeal."
+      }
+    }
   }
 }

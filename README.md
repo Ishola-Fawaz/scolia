@@ -7,7 +7,7 @@
 
 Scolia is an open-source social network for academic life: a place to ask questions, share what you've learned, join communities around a subject and find useful resources. Anyone can join, from any country, with or without a university.
 
-**Status:** stages 1 to 8 of 10 are built, tested and running on staging: Render and Neon, with real email through Resend ([deployment guide](docs/DEPLOYMENT.md)). Every push to `main` deploys once CI passes, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
+**Status:** stages 1 to 9 of 10 are built and tested, and running on staging: Render and Neon, with real email through Resend ([deployment guide](docs/DEPLOYMENT.md)). Every push to `main` deploys once CI passes, and the full journey works end to end in a browser. Scolia is ready for a demo or a private beta, not a public launch: see [Before a public launch](#before-a-public-launch).
 
 ## What works
 
@@ -23,13 +23,16 @@ Scolia is an open-source social network for academic life: a place to ask questi
 - **Background jobs:** emails are queued in PostgreSQL and retried if the provider is down. Expired sessions, old links and old records are cleaned up every hour.
 - **Moderation:** reports on any content or account, and a review queue where moderators remove content, suspend accounts, or close accounts reported as under 16. The member is told without the moderator being named, and can appeal once; a different moderator reviews it. Every decision and appeal is in a log.
 - **Community moderators:** a community's creator moderates it, writes its rules and can choose other moderators. They remove what breaks the rules in their community.
+- **Resource library:** share lecture notes, slides, past questions and other files: PDF, Word, PowerPoint, Excel, images, text and CSV. Each file is checked before anyone else sees it: its real type, and no scripts, macros or embedded objects. Photos lose their location and other metadata. Browse by kind or community, search, and download with an account.
+- **Copyright notices:** rights holders send a notice through a public form. Admins handle them apart from moderation: a takedown blocks the same file from being uploaded again, and the uploader can send a counter-notice. Repeated notices stop a member's uploads, then suspend the account.
 - **Your data:** download everything Scolia holds about you as JSON, or delete your account. It's hidden at once and erased after 30 days, unless you sign in again. Questions and answers you wrote stay, as "Deleted account".
 - **Interface:** light and dark themes, a phone layout with a bottom dock, keyboard navigation and screen reader support. Pages, pills, menus and lists move on Apple-style springs. Reactions, votes, accepted answers and follows get small moments, dialogs on phones are sheets you pull down to close, and large titles tuck into the top bar as you scroll. Everything only fades when the system asks for reduced motion.
 
 ## Not built yet
 
-- Resource library and file uploads, with malware scanning
-- The copyright notice process
+- Stage 10: security, accessibility and load testing, published policies, production hosting and monitoring
+- Virus scanning on staging: ClamAV support is built, but it needs a server with 2 to 3 GB of memory, so staging labels files "Not virus-scanned"
+- Rendered previews of documents: previews are their page count and opening text
 
 ## Why Scolia
 
@@ -51,22 +54,24 @@ Scolia is an open-source social network for academic life: a place to ask questi
 | 6. Staging | Real email, deployment to Render and Neon, migrations on deploy | Done: see [DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | 7. Notifications | In-app notifications, background jobs, rate limits that hold across processes | Done |
 | 8. Trust and safety | Appeals, community moderators, underage reports, data export and deletion, a moderation log | Done |
-| 9–10 | Resource library, release | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
+| 9. Resource library | Private storage, checked uploads, downloads, search, copyright notices | Done |
+| 10. Beta and release | Testing, published policies, production hosting | Planned: see [ROADMAP.md](docs/ROADMAP.md) |
 
 This order brings Q&A forward and moves the resource library back compared with the original [blueprint](docs/ARCHITECTURE.md#16-implementation-roadmap).
 
 ## Architecture
 
-Scolia is a **modular monolith**: one API to deploy, split inside into modules with clear boundaries. Solid lines are built; dashed lines are planned.
+Scolia is a **modular monolith**: one API to deploy, split inside into modules with clear boundaries. Dashed lines are optional or planned.
 
 ```mermaid
 flowchart TD
     B["Browser<br/>React + TypeScript"] -->|"HTTPS, /api/v1"| A["FastAPI<br/>modular monolith"]
     A --> P[("PostgreSQL<br/>source of truth and job queue")]
-    W["Worker<br/>email, clean-up"] --> P
-    A -.-> S[("Object storage<br/>private files")]
-    W -.-> S
-    W -.-> V["Sandboxed preview worker<br/>no outbound network"]
+    W["Worker<br/>email, file checks, clean-up"] --> P
+    A --> S[("Object storage<br/>private bucket")]
+    W --> S
+    W --> I["File inspector<br/>separate process, no credentials"]
+    W -.-> C["ClamAV<br/>virus scanning"]
 ```
 
 Each feature module handles a request the same way:
@@ -80,6 +85,7 @@ Key decisions:
 
 - **Sessions, not tokens in the browser.** Sign-ins use server-side sessions in HttpOnly cookies, with a CSRF token on every change ([ADR 1](docs/adr/0001-authentication.md)).
 - **Jobs in PostgreSQL.** Background work is queued in the same transaction as the change that needs it. The worker runs inside the API on Render's free plan, or as its own process ([ADR 2](docs/adr/0002-background-jobs.md)).
+- **Files are checked before they're shared.** Uploads go to a private bucket, then a worker inspects each one in a separate, limited process before anyone else can download it ([ADR 5](docs/adr/0005-resource-library.md)).
 - **Motion that stays light.** Springs come from the Motion library, whose animation code loads after the first page, and page changes use the browser's view transitions ([ADR 3](docs/adr/0003-motion.md)).
 - **One error format.** Every API error returns `{"error": {"code", "message", "fields"}}`.
 - **Simple first.** No microservices, Kubernetes or machine-learning ranking until there's a proven need.
@@ -93,7 +99,7 @@ The full reasoning is in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Motion |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Data | PostgreSQL |
-| Staging | Render (one container), Neon (PostgreSQL), Resend over SMTP (any provider works) |
+| Staging | Render (one container), Neon (PostgreSQL), Resend over SMTP, Backblaze B2 (files); any SMTP or S3-compatible provider works |
 | Quality | Pytest, Ruff, Vitest, ESLint, GitHub Actions |
 
 ### Folders
@@ -102,7 +108,8 @@ The full reasoning is in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 backend/
   app/core/       settings, database, errors, logging, health checks
   app/modules/    one package per domain (auth, posts, questions…)
-  app/jobs/       background job queue and hourly clean-up (app/worker.py runs them)
+  app/jobs/       background job queues and hourly clean-up (app/worker.py runs them)
+  app/sandbox/    the file inspector, run as a separate process
   migrations/     Alembic database migrations
   tests/
 frontend/
@@ -157,7 +164,7 @@ npm run dev
 
 Open <http://localhost:5173>. The API reference is at <http://localhost:8000/api/v1/docs>.
 
-Background jobs run inside the API process. Locally, emails aren't sent: confirmation and password-reset links appear in the API's terminal. Staging sends real email over SMTP.
+Background jobs run inside the API process. Locally, emails aren't sent: confirmation and password-reset links appear in the API's terminal, and uploaded files are kept in `backend/storage/`. Staging sends real email over SMTP and keeps files in a bucket.
 
 If another project uses port 8000, start the API with `--port 8010` and put `API_URL=http://127.0.0.1:8010` in `frontend/.env`.
 
@@ -180,11 +187,13 @@ Search uses PostgreSQL full-text search, with no extra service to run. Posts and
 
 ### Moderators
 
-Reports about posts, replies, questions, answers and accounts go to a review queue at `/moderation`, which also holds appeals and the log of every decision. A community's creator moderates it from the start, and its moderators can add others on its About tab. To make someone one of Scolia's moderators, run this in `backend/`:
+Reports about posts, replies, questions, answers, resources and accounts go to a review queue at `/moderation`, which also holds appeals and the log of every decision. Admins also see copyright notices there. A community's creator moderates it from the start, and its moderators can add others on its About tab. To make someone one of Scolia's moderators, run this in `backend/`:
 
 ```bash
 python -m app.cli set-role their_username moderator
 ```
+
+Use `admin` instead of `moderator` for someone who also handles copyright notices.
 
 ## Checks
 
@@ -204,7 +213,8 @@ These are needed before Scolia is opened to the public ([blueprint section 10](d
 
 - **Policies:** publish the Terms of Service and Privacy Policy, and have them reviewed by a lawyer. Sign-ups currently record acceptance of draft versions (`2026-12-draft`).
 - **Email:** staging already sends from the project's own domain through Resend. Check that the provider's plan allows enough emails for the expected sign-ups.
-- **Moderation:** add the copyright notice process.
+- **Copyright:** have a lawyer review the notice process and the Copyright Policy, and register a US DMCA agent if Scolia relies on DMCA safe harbour.
+- **File safety:** run a virus scanner (ClamAV needs 2 to 3 GB of memory) and move file checks into a container with no network ([ADR 5](docs/adr/0005-resource-library.md)).
 - **Data protection:** the Privacy Policy must explain account deletion: erasure after 30 days, and questions and answers kept as "Deleted account" ([ADR 4](docs/adr/0004-account-deletion.md)).
 - **Hosting:** the domain and HTTPS are in place. Production still needs a service that doesn't sleep (Render's free plan sleeps after 15 minutes without visitors), automated backups with a tested restore, and monitoring with alerts.
 

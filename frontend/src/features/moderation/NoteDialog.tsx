@@ -53,7 +53,7 @@ export function NoteDialog({
   );
 }
 
-export type RemovalTarget = { target_type: "post" | "comment" | "question" | "answer"; target_id: string };
+export type RemovalTarget = { target_type: "post" | "comment" | "question" | "answer" | "resource"; target_id: string };
 
 /** A community's moderator removes something posted in it. */
 export function RemoveDialog({

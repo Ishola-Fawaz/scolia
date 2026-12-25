@@ -23,19 +23,28 @@ services:
       TRUSTED_PROXIES: "1"
       # Background jobs run in the worker container below (docs/adr/0002).
       WORKER: separate
+      # Uploads live in a volume both containers share.
+      STORAGE_BACKEND: local
+      STORAGE_PATH: /srv/storage
+    volumes:
+      - files:/srv/storage
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
 
-  # Runs background jobs, such as sending email, from the queue in PostgreSQL.
+  # Runs background jobs from the queue in PostgreSQL: email, and checking uploads.
   worker:
     build: ./backend
     command: ["python", "-m", "app.worker"]
     environment:
       DATABASE_URL: postgresql+psycopg://scolia:scolia@db:5432/scolia
       WORKER: separate
+      STORAGE_BACKEND: local
+      STORAGE_PATH: /srv/storage
+    volumes:
+      - files:/srv/storage
     depends_on:
       api:
         condition: service_started
@@ -49,3 +58,4 @@ services:
 
 volumes:
   db-data:
+  files:

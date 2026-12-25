@@ -7,6 +7,7 @@ each test, except the seeded list of interests.
 
 import os
 import re
+import tempfile
 
 import pytest
 from alembic import command
@@ -29,6 +30,11 @@ def _test_database_url() -> str:
 os.environ["DATABASE_URL"] = _test_database_url()
 os.environ["ENVIRONMENT"] = "test"
 os.environ["WORKER"] = "inline"  # jobs run right after each commit, before the response
+# Uploads go to a throwaway folder, and files are inspected in the test's own process
+# (tests/test_files.py also runs the real child process).
+os.environ["STORAGE_BACKEND"] = "local"
+os.environ["STORAGE_PATH"] = tempfile.mkdtemp(prefix="scolia-files-")
+os.environ["FILE_CHECKS"] = "inline"
 get_settings.cache_clear()
 get_engine.cache_clear()
 
@@ -81,6 +87,7 @@ def outbox(monkeypatch) -> list[dict[str, str]]:
         return True
 
     monkeypatch.setattr("app.modules.auth.service.send_email", fake_send)
+    monkeypatch.setattr("app.modules.copyright.service.send_email", fake_send)
     return sent
 
 

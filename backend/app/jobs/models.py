@@ -18,11 +18,14 @@ class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (
         CheckConstraint("status IN ('queued', 'done', 'failed')", name="status"),
-        Index("ix_jobs_due", "run_at", postgresql_where=text("status = 'queued'")),
+        Index("ix_jobs_due", "queue", "run_at", postgresql_where=text("status = 'queued'")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(64))
+    # "default" for email and the like; "files" for checking uploads, which can take a while
+    # and so get their own worker (docs/adr/0005-resource-library.md).
+    queue: Mapped[str] = mapped_column(String(16), default="default", server_default="default")
     payload: Mapped[dict] = mapped_column(JSONB, default=dict)
     status: Mapped[str] = mapped_column(String(16), default="queued", server_default="queued")
     attempts: Mapped[int] = mapped_column(default=0, server_default="0")

@@ -44,3 +44,20 @@ services:
       # For example: Scolia <no-reply@your-verified-domain.org>
       - key: EMAIL_FROM
         sync: false
+      # The resource library: a private Backblaze B2 bucket (docs/DEPLOYMENT.md). Until these
+      # are set, the library is switched off. The key is secret: enter it only in Render.
+      - key: STORAGE_BACKEND
+        sync: false
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_REGION
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      # Where new copyright notices are emailed, for example copyright@your-domain.
+      - key: COPYRIGHT_EMAIL
+        sync: false

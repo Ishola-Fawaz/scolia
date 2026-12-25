@@ -6,6 +6,7 @@ from app.core.client_ip import client_ip
 from app.core.rate_limit import limit
 from app.modules.auth.dependencies import Db, Member, Moderator
 from app.modules.auth.schemas import Message
+from app.modules.copyright.schemas import CounterNoticeIn
 from app.modules.moderation import service
 from app.modules.moderation.schemas import (
     AppealDecisionIn,
@@ -59,6 +60,14 @@ def decision(action_id: uuid.UUID, user: Member, db: Db) -> DecisionOut:
 def appeal(action_id: uuid.UUID, data: AppealIn, user: Member, db: Db) -> DecisionOut:
     limit(f"appeal:{user.id}", 10, 3600)
     return service.appeal(db, user, action_id, data)
+
+
+@router.post("/decisions/{action_id}/counter-notice", status_code=status.HTTP_201_CREATED)
+def counter_notice(
+    action_id: uuid.UUID, data: CounterNoticeIn, user: Member, db: Db
+) -> DecisionOut:
+    limit(f"counter-notice:{user.id}", 10, 3600)
+    return service.counter_notice(db, user, action_id, data)
 
 
 @router.post("/appeals/suspension", status_code=status.HTTP_202_ACCEPTED)

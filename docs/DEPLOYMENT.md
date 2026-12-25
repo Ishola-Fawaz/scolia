@@ -74,6 +74,32 @@ Render asks for these values only when the Blueprint is first created. To change
 
 To stop the site also answering at `onrender.com`, set **Render Subdomain** to **Disabled** under **Custom Domains**.
 
+## Turn on the resource library
+
+Uploads are off until a storage bucket is set up. Files go to a private bucket on [Backblaze B2](https://www.backblaze.com/cloud-storage), whose first 10 GB are free. Any S3-compatible service works the same way. Uploads pass through the API and downloads use links that expire after five minutes, so the bucket needs no CORS rules and nothing in it is public ([ADR 5](adr/0005-resource-library.md)).
+
+1. Create a Backblaze account and choose the region **EU Central** when you sign up. That's closest to Render and Neon in Frankfurt, and it can't be changed later.
+2. Under **Buckets**, choose **Create a Bucket**. Give it a unique name, such as `scolia-staging-files`, set **Files in Bucket** to **Private** and turn **Default Encryption** on.
+3. On the new bucket, open **Lifecycle Settings** and choose **Keep only the last version of the file**. Otherwise a deleted file, or a photo's original before Scolia removed its location, stays in the bucket as an old version.
+4. Note the bucket's **Endpoint**, for example `s3.eu-central-003.backblazeb2.com`. The region is the part after `s3.`: here `eu-central-003`.
+5. Under **Application Keys**, choose **Add a New Application Key**. Allow access to this bucket only, with **Read and Write** access. Copy the **keyID** and the **applicationKey** straight away: the key is shown only once.
+6. On the service's **Environment** page in Render, add these, then save. The service redeploys.
+
+   | Key | Value |
+   | --- | --- |
+   | `STORAGE_BACKEND` | `s3` |
+   | `STORAGE_ENDPOINT` | the endpoint with `https://` in front, such as `https://s3.eu-central-003.backblazeb2.com` |
+   | `STORAGE_REGION` | the region, such as `eu-central-003` |
+   | `STORAGE_BUCKET` | the bucket's name |
+   | `STORAGE_ACCESS_KEY_ID` | the keyID |
+   | `STORAGE_SECRET_ACCESS_KEY` | the applicationKey. Secret: enter it only in Render. |
+   | `COPYRIGHT_EMAIL` | an address you read, for new copyright notices. Resend only sends email, so use an inbox you already have, or forward an address on your domain to it. |
+
+7. Make yourself an admin, since admins handle copyright notices: run `python -m app.cli set-role your_username admin` as in step 4 of [Check that it works](#4-check-that-it-works).
+8. In the library, upload a small PDF. After a few seconds it should show **Not virus-scanned**, Scolia's label for files that passed its own checks. Download it to check the link works.
+
+No virus scanner runs on Render's free plan: ClamAV needs 2 to 3 GB of memory. To add one later, run clamd somewhere private, with `StreamMaxLength` at least `UPLOAD_MAX_MB`, and set `CLAMAV_ADDRESS` to its `host:port`. Files are then labelled **Scanned**.
+
 ## Deploys
 
 Every push to `main` deploys automatically once GitHub Actions passes (`autoDeployTrigger: checksPass`). To deploy by hand, use **Manual Deploy** on the service's page. Migrations run each time the container starts. If two containers start at once, the second waits for the first.
@@ -96,6 +122,13 @@ Every push to `main` deploys automatically once GitHub Actions passes (`autoDepl
 | `EMAIL_FROM` | your sender | Must use a domain verified with the provider. |
 | `FRONTEND_URL` | your domain | The address used in email links, without a slash at the end. On Render it defaults to the service's own address. Set it on the **Environment** page when you add a custom domain. |
 | `PORT` | set by Render | The port the container listens on. |
+| `STORAGE_BACKEND` | `s3`, or unset | Where uploads go. Unset or empty means `none`: the library is off. `local` is refused, because Render's disk is wiped on every deploy. |
+| `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET` | from Backblaze | The bucket. The endpoint must start with `https://`. |
+| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | from Backblaze | An application key for that bucket only. The second is secret. |
+| `UPLOAD_MAX_MB` | `25` (default) | The largest file someone can upload. |
+| `UPLOAD_QUOTA_MB` | `500` (default) | Each member's storage. |
+| `CLAMAV_ADDRESS` | unset | ClamAV's clamd as `host:port`. Unset: Scolia's own checks only, labelled "Not virus-scanned". |
+| `COPYRIGHT_EMAIL` | an inbox | Where new copyright notices and counter-notices are emailed, as well as shown to admins in Scolia. |
 
 ## What to expect on the free plans
 
@@ -112,6 +145,7 @@ Every push to `main` deploys automatically once GitHub Actions passes (`autoDepl
 | Sign-in seems to work, but the next page shows you signed out | The site was opened over `http://`. Staging cookies need HTTPS: use the `https://` address. |
 | Everyone gets "Too many attempts" | `TRUSTED_PROXIES` is too low. See step 4. |
 | The first page takes about a minute | The free service was asleep. |
+| Uploads fail with "Scolia couldn't store your file" | A storage setting is wrong, or the key can't write to the bucket. The service log says "upload failed" with the HTTP status: 403 means the key or region is wrong. |
 | The deploy fails during migrations | Check that `DATABASE_URL` is the direct (not pooled) Neon address, and read the service log. |
 
 ## Testing the email settings

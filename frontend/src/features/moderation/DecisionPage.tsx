@@ -6,6 +6,7 @@ import { PageTitle } from "../../components/layout/PageTitle";
 import { FormError, Notice, TextArea } from "../../components/ui/form";
 import { api, ApiError } from "../../lib/api";
 import { useSession } from "../auth/session";
+import { CopyrightDecision } from "../copyright/CounterNotice";
 import { REASON_MAX, REASON_MIN, type Appeal, type Decision } from "./types";
 
 /**
@@ -58,7 +59,9 @@ export function DecisionPage() {
         <h2 className="text-body-strong">{t("decision.why")}</h2>
         <p className="text-body">{d.note ?? t("decision.noNote")}</p>
       </div>
-      {d.appeal ? (
+      {d.copyright ? (
+        <CopyrightDecision decision={d} />
+      ) : d.appeal ? (
         <AppealStatus appeal={d.appeal} />
       ) : d.can_appeal ? (
         <AppealForm decision={d} />

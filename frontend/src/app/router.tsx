@@ -22,9 +22,12 @@ import { QuestionPage } from "../features/questions/QuestionPage";
 import { QuestionsPage } from "../features/questions/QuestionsPage";
 import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { SearchPage } from "../features/search/SearchPage";
-import { PlaceholderPage } from "./PlaceholderPage";
+import { CopyrightNoticePage } from "../features/copyright/CopyrightNoticePage";
+import { LibraryPage } from "../features/resources/LibraryPage";
+import { ResourcePage } from "../features/resources/ResourcePage";
+import { UploadPage } from "../features/resources/UploadPage";
 
-// Swap each placeholder for its page in src/features/ as the feature is built.
+// Every page lives in src/features/, one folder per feature.
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
@@ -36,7 +39,10 @@ export const routes: RouteObject[] = [
       { path: "questions", element: <QuestionsPage /> },
       { path: "questions/ask", element: <AskPage /> },
       { path: "q/:questionId", element: <QuestionPage /> },
-      { path: "library", element: <PlaceholderPage page="library" /> },
+      { path: "library", element: <LibraryPage /> },
+      { path: "library/upload", element: <UploadPage /> },
+      { path: "r/:resourceId", element: <ResourcePage /> },
+      { path: "copyright", element: <CopyrightNoticePage /> },
       { path: "notifications", element: <NotificationsPage /> },
       { path: "compose", element: <ComposePage /> },
       { path: "p/:postId", element: <PostPage /> },

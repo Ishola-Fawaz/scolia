@@ -62,7 +62,7 @@ export function TextArea({ label, error, hint, ...props }: FieldProps & Textarea
         aria-describedby={describedBy}
         {...props}
       />
-      <Help id={id} error={error} />
+      <Help id={id} error={error} hint={hint} />
     </div>
   );
 }

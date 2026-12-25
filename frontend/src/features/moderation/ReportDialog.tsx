@@ -5,7 +5,7 @@ import { FormError, Notice } from "../../components/ui/form";
 import { Modal } from "../../components/ui/Modal";
 import { api } from "../../lib/api";
 
-export type ReportTarget = { target_type: "post" | "comment" | "question" | "answer"; target_id: string } | { target_type: "user"; username: string };
+export type ReportTarget = { target_type: "post" | "comment" | "question" | "answer" | "resource"; target_id: string } | { target_type: "user"; username: string };
 
 const REASONS = ["spam", "harassment", "off_topic", "misinformation", "other"] as const;
 // Only an account can be reported as too young for Scolia (ARCHITECTURE.md 10.2).
